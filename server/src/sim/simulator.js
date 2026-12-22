@@ -174,7 +174,8 @@ export function createSimulator({
    * (unsupported action) before touching any state.
    */
   async function simulate(matchId, action) {
-    if (!isKnownMatch(matchId)) throw new AppError('NOT_FOUND', 404, 'Match not found');
+    // isKnownMatch may be async (database lookup), so await it.
+    if (!(await isKnownMatch(matchId))) throw new AppError('NOT_FOUND', 404, 'Match not found');
     if (!ACTIONS.includes(action)) {
       throw new AppError('VALIDATION', 400, `Unsupported action. Use one of: ${ACTIONS.join(', ')}`);
     }

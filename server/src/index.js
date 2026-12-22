@@ -7,12 +7,14 @@ import { createApp } from './app.js';
 import { connectDb } from './models/connect.js';
 import { ensureIndexes } from './models/indexes.js';
 import { seedIfEmpty } from './models/seed.js';
-import { Match, Player } from './models/index.js';
+import { Match, Player, User } from './models/index.js';
 import { createBallStore } from './models/Ball.js';
 import { createHub } from './ws/hub.js';
 import { createRingBuffer, fillRingBuffer } from './ws/ringBuffer.js';
 import { matchesRouter } from './routes/matches.js';
 import { ballsRouter } from './routes/balls.js';
+import { authRouter } from './routes/auth.js';
+import { simulateRouter } from './routes/simulate.js';
 import { createSimulator } from './sim/simulator.js';
 
 /** Mongoose documents use `_id`; the routes expect `id` as well. */
@@ -22,8 +24,25 @@ const withId = (doc) => (doc ? { ...doc, id: String(doc._id) } : null);
  * Adapt the real Mongoose models to the dependency interfaces the routes expect.
  * Models and the store are injectable for tests.
  */
-export function createDataAdapters({ MatchModel = Match, PlayerModel = Player, store = createBallStore() } = {}) {
+export function createDataAdapters({
+  MatchModel = Match,
+  PlayerModel = Player,
+  UserModel = User,
+  store = createBallStore(),
+} = {}) {
   return {
+    users: {
+      findByEmail: async (email) =>
+        withId(await UserModel.findOne({ email: String(email).toLowerCase() }).lean()),
+      findById: async (id) => {
+        try {
+          return withId(await UserModel.findById(String(id)).lean());
+        } catch {
+          return null; // malformed id
+        }
+      },
+      create: async (doc) => withId((await UserModel.create(doc)).toObject()),
+    },
     matches: {
       list: async () => (await MatchModel.find({}).sort({ createdAt: 1 }).lean()).map(withId),
       findById: async (id) => withId(await MatchModel.findById(String(id)).lean()),
@@ -92,6 +111,11 @@ export async function startRuntime({
   const peekable = { peek: (id) => simulator.peek(id)?.state ?? null };
   api.use(matchesRouter({ matches, players, simulator: peekable }));
   api.use(ballsRouter({ matches, balls }));
+  if (adapters.users) api.use(authRouter({ users: adapters.users, secret: () => config.JWT_SECRET }));
+
+  if (adapters.users) {
+    api.use(simulateRouter({ simulator, users: adapters.users, secret: () => config.JWT_SECRET }));
+  }
 
   simulator.start(); // first tick is scheduled within BALL_INTERVAL_MS (<= 3 s)
 

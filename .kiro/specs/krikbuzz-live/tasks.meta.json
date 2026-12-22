@@ -63,6 +63,10 @@
     "5.14 Write property test for the balls-since query": {
       "status": "passed",
       "lastRunTimestamp": 1797955841669
+    },
+    "7.4 Write property test for signup, role and public user shape": {
+      "status": "passed",
+      "lastRunTimestamp": 1797957506562
     }
   },
   "executionHistory": {
@@ -778,6 +782,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934987398
+      },
+      {
+        "executionId": "55d2f2f4-3a7d-4d58-8dda-4bcf205475a8",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797957166110
+      },
+      {
+        "executionId": "55d2f2f4-3a7d-4d58-8dda-4bcf205475a8",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797957235887
       }
     ],
     "7.2 Implement signup and login": [
@@ -785,6 +799,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934987522
+      },
+      {
+        "executionId": "55d2f2f4-3a7d-4d58-8dda-4bcf205475a8",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797957236389
+      },
+      {
+        "executionId": "55d2f2f4-3a7d-4d58-8dda-4bcf205475a8",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797957378092
       }
     ],
     "7.3 Implement the admin simulate route": [
@@ -792,6 +816,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934987802
+      },
+      {
+        "executionId": "55d2f2f4-3a7d-4d58-8dda-4bcf205475a8",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797957378579
+      },
+      {
+        "executionId": "55d2f2f4-3a7d-4d58-8dda-4bcf205475a8",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797957447447
       }
     ],
     "7.4 Write property test for signup, role and public user shape": [
@@ -799,6 +833,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934988027
+      },
+      {
+        "executionId": "55d2f2f4-3a7d-4d58-8dda-4bcf205475a8",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797957448017
+      },
+      {
+        "executionId": "55d2f2f4-3a7d-4d58-8dda-4bcf205475a8",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797957610038
       }
     ],
     "7.5 Write tests A1-A7": [
@@ -806,6 +850,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934988151
+      },
+      {
+        "executionId": "55d2f2f4-3a7d-4d58-8dda-4bcf205475a8",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797957448497
+      },
+      {
+        "executionId": "55d2f2f4-3a7d-4d58-8dda-4bcf205475a8",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797957610732
       }
     ],
     "8. Checkpoint - Phase 3 complete": [
@@ -813,6 +867,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934988282
+      },
+      {
+        "executionId": "55d2f2f4-3a7d-4d58-8dda-4bcf205475a8",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797957611429
+      },
+      {
+        "executionId": "55d2f2f4-3a7d-4d58-8dda-4bcf205475a8",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797957731464
       }
     ],
     "9.1 Set up design tokens, fonts and themes": [
@@ -1359,6 +1423,13 @@
         "executionId": "2e79662b-6057-4663-a0a1-fcafa038a853",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797956075185
+      }
+    ],
+    "7. Phase 3: Authentication and roles": [
+      {
+        "executionId": "55d2f2f4-3a7d-4d58-8dda-4bcf205475a8",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797957611065
       }
     ]
   }

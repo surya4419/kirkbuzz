@@ -206,31 +206,31 @@ Every checkpoint means the following, in order:
 - [x] 6. Checkpoint - Phase 2 complete
   - Run the full test suite and `node tests/realtime.mjs`, and show the real console output with pass and fail counts. Check the stream and a reconnect on the live link, and confirm the TTL and unique indexes in Atlas. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 7. Phase 3: Authentication and roles
-  - [ ] 7.1 Implement the limiter and auth middleware
+- [x] 7. Phase 3: Authentication and roles
+  - [x] 7.1 Implement the limiter and auth middleware
     - Write `lib/limiter.js` with `createSlidingLimiter({ limit, windowMs, clock })` returning `{ allowed, retryAfterSec }`, where rejected requests are not counted
     - Write `middleware/requireAuth.js` (missing, malformed, tampered or expired JWT returns 401 UNAUTHORIZED), `middleware/requireRole.js` (403 FORBIDDEN) and `middleware/rateLimit.js` (429 with `Retry-After`)
     - _Requirements: 6.8, 6.9, 6.10, 6.11_
 
-  - [ ] 7.2 Implement signup and login
+  - [x] 7.2 Implement signup and login
     - Write `routes/auth.js` and the Auth service: Zod validation (email 3 to 254 characters in valid format, password 8 to 72), role always `fan` and taken only from the stored record, bcryptjs hash, case-insensitive duplicate check returning 409 EMAIL_TAKEN, JWT with a 7-day expiry, identical 401 body and message for wrong password and unknown email, failed-login limiter of 5 per 15 minutes per IP and email (successful logins not counted, 429 RATE_LIMITED)
     - Write `toPublicUser` and use it in every route so no response contains `passwordHash`
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.11, 6.12_
 
-  - [ ] 7.3 Implement the admin simulate route
+  - [x] 7.3 Implement the admin simulate route
     - Write `routes/simulate.js`: POST `/api/matches/:id/simulate` with `requireAuth` then `requireRole('admin')`, Zod-checked `action`, calling `simulator.simulate` through the Match_Queue and returning `200 { ok: true, seq }`. Unknown match returns 404 and an unsupported action returns 400, with state and Seq unchanged
     - _Requirements: 3.13, 3.14, 6.8, 6.10_
 
-  - [ ] 7.4 Write property test for signup, role and public user shape
+  - [x] 7.4 Write property test for signup, role and public user shape
     - **Property 34: Signup, role and public user shape**
     - **Validates: Requirements 6.1, 6.2, 6.3, 6.7, 6.12**
 
-  - [ ] 7.5 Write tests A1-A7
+  - [x] 7.5 Write tests A1-A7
     - Supertest tests with the ID in each name: signup and login success, `EMAIL_TAKEN` case-insensitively, validation errors with the field list, identical login failure bodies, JWT expiry of 7 days, login limiter with 5 failures per 15 minutes, admin 401 versus 403, simulate success, unknown match and unsupported action, and no `passwordHash` in any response
     - If the original test sheet defines specific cases for A1-A7, map those cases instead
     - _Requirements: 3.13, 3.14, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, 6.11, 6.12, 19.2_
 
-- [ ] 8. Checkpoint - Phase 3 complete
+- [x] 8. Checkpoint - Phase 3 complete
   - Run the full test suite and show the real console output with pass and fail counts. Sign up, log in and call the simulate route as Admin and as a Fan on the live link. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 9. Phase 4: Match screen
