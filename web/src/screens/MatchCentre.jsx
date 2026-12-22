@@ -5,6 +5,8 @@ import { createWsClient } from '../api/ws.js';
 import { createMatchStore } from '../store/matchStore.js';
 import { createAnnouncer } from '../store/announcer.js';
 import Announcer from '../components/Announcer.jsx';
+import ChatTab from '../components/ChatTab.jsx';
+import { mergeChat } from '../components/chatHelpers.js';
 import LiveTab from '../components/LiveTab.jsx';
 import OverTape from '../components/OverTape.jsx';
 import PredictTab from '../components/PredictTab.jsx';
@@ -36,9 +38,13 @@ export default function MatchCentre() {
   const [windowMsg, setWindowMsg] = useState(null);
   const [leaderboardMsg, setLeaderboardMsg] = useState(null);
 
+  const [chatMsgs, setChatMsgs] = useState([]);
+  const addChat = useCallback((list) => setChatMsgs((cur) => mergeChat(cur, list)), []);
+
   useEffect(() => {
     setWindowMsg(null);
     setLeaderboardMsg(null);
+    setChatMsgs([]);
   }, [id]);
 
   const announcer = useMemo(() => createAnnouncer(), [id]);
@@ -86,6 +92,7 @@ export default function MatchCentre() {
       onMessage: (msg) => {
         if (msg.type === 'prediction_window') setWindowMsg(msg);
         else if (msg.type === 'leaderboard') setLeaderboardMsg(msg);
+        else if (msg.type === 'chat') setChatMsgs((cur) => mergeChat(cur, [msg]));
       },
     });
     client.start();
@@ -131,7 +138,7 @@ export default function MatchCentre() {
     live: <LiveTab balls={balls} names={names} />,
     scorecard: <ScorecardTab state={data?.state} balls={balls} names={names} />,
     predict: <PredictTab matchId={id} windowMsg={windowMsg} leaderboardMsg={leaderboardMsg} />,
-    chat: empty('No messages yet'),
+    chat: <ChatTab matchId={id} messages={chatMsgs} onMessages={addChat} />,
     ask: empty('Ask is not available yet'),
   };
 

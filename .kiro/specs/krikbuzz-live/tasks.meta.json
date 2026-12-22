@@ -83,6 +83,18 @@
     "11.7 Write property test for prediction acceptance and locking": {
       "status": "passed",
       "lastRunTimestamp": 1797960746078
+    },
+    "13.4 Write property test for normalisation and blocklist matching": {
+      "status": "passed",
+      "lastRunTimestamp": 1797962606797
+    },
+    "13.6 Write property test for chat and ask input validation": {
+      "status": "passed",
+      "lastRunTimestamp": 1797962928424
+    },
+    "13.7 Write property test for the recent chat query": {
+      "status": "passed",
+      "lastRunTimestamp": 1797962940197
     }
   },
   "executionHistory": {
@@ -1257,6 +1269,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934993655
+      },
+      {
+        "executionId": "6773e678-b91a-4c76-9b09-8868d1f4d0b2",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797962398536
+      },
+      {
+        "executionId": "6773e678-b91a-4c76-9b09-8868d1f4d0b2",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797962482661
       }
     ],
     "13.2 Implement the Chat_Service, abuse check and routes": [
@@ -1264,6 +1286,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934993835
+      },
+      {
+        "executionId": "6773e678-b91a-4c76-9b09-8868d1f4d0b2",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797962487907
+      },
+      {
+        "executionId": "6773e678-b91a-4c76-9b09-8868d1f4d0b2",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797962706145
       }
     ],
     "13.3 Build the Chat tab": [
@@ -1271,6 +1303,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934993975
+      },
+      {
+        "executionId": "6773e678-b91a-4c76-9b09-8868d1f4d0b2",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797962723763
+      },
+      {
+        "executionId": "6773e678-b91a-4c76-9b09-8868d1f4d0b2",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797962849226
       }
     ],
     "13.4 Write property test for normalisation and blocklist matching": [
@@ -1278,6 +1320,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934994124
+      },
+      {
+        "executionId": "6773e678-b91a-4c76-9b09-8868d1f4d0b2",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797962488908
+      },
+      {
+        "executionId": "6773e678-b91a-4c76-9b09-8868d1f4d0b2",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797962707129
       }
     ],
     "13.5 Write property test for the sliding-window rate limit": [
@@ -1285,6 +1337,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934994260
+      },
+      {
+        "executionId": "6773e678-b91a-4c76-9b09-8868d1f4d0b2",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797962489688
+      },
+      {
+        "executionId": "6773e678-b91a-4c76-9b09-8868d1f4d0b2",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797962708409
       }
     ],
     "13.6 Write property test for chat and ask input validation": [
@@ -1292,6 +1354,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934994393
+      },
+      {
+        "executionId": "6773e678-b91a-4c76-9b09-8868d1f4d0b2",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797962855717
+      },
+      {
+        "executionId": "6773e678-b91a-4c76-9b09-8868d1f4d0b2",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797963091791
       }
     ],
     "13.7 Write property test for the recent chat query": [
@@ -1299,6 +1371,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934994549
+      },
+      {
+        "executionId": "6773e678-b91a-4c76-9b09-8868d1f4d0b2",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797962856636
+      },
+      {
+        "executionId": "6773e678-b91a-4c76-9b09-8868d1f4d0b2",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797963096191
       }
     ],
     "13.8 Write tests C1-C7": [
@@ -1306,6 +1388,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934994828
+      },
+      {
+        "executionId": "6773e678-b91a-4c76-9b09-8868d1f4d0b2",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797962857135
+      },
+      {
+        "executionId": "6773e678-b91a-4c76-9b09-8868d1f4d0b2",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797963096978
       }
     ],
     "14. Checkpoint - Phase 6 complete": [
@@ -1313,6 +1405,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934995185
+      },
+      {
+        "executionId": "6773e678-b91a-4c76-9b09-8868d1f4d0b2",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797963098031
+      },
+      {
+        "executionId": "6773e678-b91a-4c76-9b09-8868d1f4d0b2",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797963367658
       }
     ],
     "15.1 Implement the Commentary_Validator and templates": [
@@ -1670,6 +1772,13 @@
         "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797960854806
+      }
+    ],
+    "13. Phase 6: Chat and moderation": [
+      {
+        "executionId": "6773e678-b91a-4c76-9b09-8868d1f4d0b2",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797963097427
       }
     ]
   }

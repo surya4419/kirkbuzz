@@ -7,7 +7,7 @@ import { createApp } from './app.js';
 import { connectDb } from './models/connect.js';
 import { ensureIndexes } from './models/indexes.js';
 import { seedIfEmpty } from './models/seed.js';
-import { Match, Player, Prediction, User } from './models/index.js';
+import { Chat, Match, Player, Prediction, User } from './models/index.js';
 import { createBallStore } from './models/Ball.js';
 import { createHub } from './ws/hub.js';
 import { createRingBuffer, fillRingBuffer } from './ws/ringBuffer.js';
@@ -21,6 +21,9 @@ import { predictionsRouter } from './routes/predictions.js';
 import { createPredictionService } from './services/predictions.js';
 import { createLeaderboardService } from './services/leaderboard.js';
 import { leaderboardRouter } from './routes/leaderboard.js';
+import { chatRouter } from './routes/chat.js';
+import { createChatService } from './services/chat.js';
+import { createGeminiClient } from './ai/geminiClient.js';
 
 /** Mongoose documents use `_id`; the routes expect `id` as well. */
 const withId = (doc) => (doc ? { ...doc, id: String(doc._id) } : null);
@@ -34,6 +37,7 @@ export function createDataAdapters({
   PlayerModel = Player,
   UserModel = User,
   PredictionModel = Prediction,
+  ChatModel = Chat,
   store = createBallStore(),
 } = {}) {
   return {
@@ -60,6 +64,11 @@ export function createDataAdapters({
         const r = await PredictionModel.updateOne({ _id: id, scored: false }, { $set: { scored: true, points } });
         return r.modifiedCount ?? r.nModified ?? 0;
       },
+    },
+    chats: {
+      create: async (doc) => withId((await ChatModel.create(doc)).toObject()),
+      recent: async (matchId, limit) =>
+        (await ChatModel.find({ matchId: String(matchId) }).sort({ createdAt: -1, _id: -1 }).limit(limit).lean()).map(withId).reverse(),
     },
     matches: {
       list: async () => (await MatchModel.find({}).sort({ createdAt: 1 }).lean()).map(withId),
@@ -197,6 +206,16 @@ export async function startRuntime({
   }
 
   if (leaderboardService) api.use(leaderboardRouter({ leaderboard: leaderboardService }));
+
+  if (adapters.chats && adapters.users) {
+    const chat = createChatService({
+      chats: adapters.chats,
+      users: adapters.users,
+      gemini: adapters.gemini ?? createGeminiClient({ getConfig: () => config }),
+      broadcastMessage: (id, msg) => hub.broadcastMessage(id, msg),
+    });
+    api.use(chatRouter({ chat, users: adapters.users, secret: () => config.JWT_SECRET, isKnownMatch }));
+  }
 
   simulator.start(); // first tick is scheduled within BALL_INTERVAL_MS (<= 3 s)
 

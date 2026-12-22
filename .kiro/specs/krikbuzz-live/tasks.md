@@ -327,45 +327,45 @@ Every checkpoint means the following, in order:
 - [x] 12. Checkpoint - Phase 5 complete
   - Run the full test suite and show the real console output with pass and fail counts. Make a prediction, watch it lock and score, and check the leaderboard on the live link with two accounts. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 13. Phase 6: Chat and moderation
-  - [ ] 13.1 Implement normalisation and the local blocklist
+- [x] 13. Phase 6: Chat and moderation
+  - [x] 13.1 Implement normalisation and the local blocklist
     - Write `ai/normalise.js` (`normalise(text)`: lower-case, strip accents with NFD and mark removal, map `@`->`a`, `0`->`o`, `$`->`s`, `1`->`i`, `3`->`e`, `5`->`s`, `7`->`t`, collapse runs of 3 or more identical characters to 2, idempotent) and `ai/blocklist.json` with English, Hindi/Hinglish (Latin and Devanagari) and Telugu (Telugu script and Latin transliteration) terms
     - Write `ai/moderation.js` with `isBlocked(normalised, blocklist)` and `moderate(text)` returning `{ abusive, source }`
     - _Requirements: 11.5, 11.6, 11.7_
 
-  - [ ] 13.2 Implement the Chat_Service, abuse check and routes
+  - [x] 13.2 Implement the Chat_Service, abuse check and routes
     - Write a minimal `ai/geminiClient.js` with `generate({ purpose, prompt, timeoutMs })` returning `{ ok: true, text }` or `{ ok: false, reason }`, using an `AbortController` timeout and an injectable transport. The daily budget is added in Phase 7b
     - Write `services/chat.js` and `routes/chat.js`: POST `/api/matches/:id/chat` in the order auth (401 for Guests), Zod length check (1 to 200 after trim, 400 VALIDATION), per-user limiter (5 per rolling 10 seconds, the 6th gets 429 with `Retry-After`), local blocklist (422 ABUSE with no Gemini call), Gemini abuse check with a 1.5-second timeout, then store and broadcast a `chat` message within 1 second. Cache an abuse result by normalised text in an LRU of 1000 entries. A timeout or error uses the local result, is not cached and the message is accepted
     - GET `/api/matches/:id/chat` returns the 50 newest messages in ascending creation order. Without a Gemini key the abuse check is skipped
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.7, 11.8, 11.9, 11.10, 11.11, 11.13_
 
-  - [ ] 13.3 Build the Chat tab
+  - [x] 13.3 Build the Chat tab
     - Render messages as React text nodes only (no `dangerouslySetInnerHTML`), an input with a 200-character counter, the empty state, the rate-limited state using `Retry-After`, and a sign-in prompt for Guests. Update from `chat` messages
     - _Requirements: 11.1, 11.12, 11.13, 15.9_
 
-  - [ ] 13.4 Write property test for normalisation and blocklist matching
+  - [x] 13.4 Write property test for normalisation and blocklist matching
     - **Property 24: Moderation normalisation and blocklist matching**
     - **Validates: Requirements 11.5, 11.6, 11.7**
 
-  - [ ] 13.5 Write property test for the sliding-window rate limit
+  - [x] 13.5 Write property test for the sliding-window rate limit
     - **Property 26: Sliding-window rate limit**
     - **Validates: Requirements 11.3, 13.10**
 
-  - [ ] 13.6 Write property test for chat and ask input validation
+  - [x] 13.6 Write property test for chat and ask input validation
     - **Property 25: Chat and ask input validation**
     - **Validates: Requirements 11.2, 13.2**
     - Cover the chat length rule here. Extend the same test with the ask length rule when the Ask route is built in Phase 7c
 
-  - [ ] 13.7 Write property test for the recent chat query
+  - [x] 13.7 Write property test for the recent chat query
     - **Property 27: Recent chat query**
     - **Validates: Requirements 11.13**
 
-  - [ ] 13.8 Write tests C1-C7
+  - [x] 13.8 Write tests C1-C7
     - Supertest and Vitest tests with the ID in each name, using a fake Gemini client: store and broadcast, validation lengths, 6th message rate limit with `Retry-After`, Guest 401, blocklist hit without a Gemini call, cached abuse result reuse, Gemini abuse verdict, Gemini timeout falling back to the local result and not cached, the 50-message query, and a Playwright case that `<img onerror>` input renders as literal text
     - If the original test sheet defines specific cases for C1-C7, map those cases instead
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.7, 11.8, 11.9, 11.10, 11.11, 11.12, 11.13, 19.3_
 
-- [ ] 14. Checkpoint - Phase 6 complete
+- [x] 14. Checkpoint - Phase 6 complete
   - Run the full test suite and show the real console output with pass and fail counts. Chat between two accounts on the live link and check that obfuscated abuse is blocked. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 15. Phase 7a: Commentary library, templates and validator
