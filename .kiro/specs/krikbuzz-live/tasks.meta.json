@@ -1,0 +1,941 @@
+{
+  "pbtResults": {
+    "1.3 Write property test for startup configuration validation": {
+      "status": "passed",
+      "lastRunTimestamp": 1797935636230
+    }
+  },
+  "executionHistory": {
+    "1.1 Create the project scaffold": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934979110
+      },
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935010719
+      },
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935183355
+      }
+    ],
+    "1.2 Implement the config validator": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934980843
+      },
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935186511
+      },
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935230114
+      }
+    ],
+    "1.3 Write property test for startup configuration validation": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934981070
+      },
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935483881
+      },
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935668901
+      }
+    ],
+    "1.4 Implement the Express app factory, error handling and bootstrap": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934981230
+      },
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935484254
+      },
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935669696
+      }
+    ],
+    "1.5 Write tests F1-F2 and skeleton unit tests": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934981420
+      },
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935672882
+      },
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935951405
+      }
+    ],
+    "1.6 Add deployment configuration": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934981600
+      },
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935673336
+      },
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935952117
+      }
+    ],
+    "2. Checkpoint - Phase 0 complete": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934981736
+      },
+      {
+        "executionId": "7d544af0-4b13-483a-9b24-eeac6825c4e6",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797937078735
+      },
+      {
+        "executionId": "7d544af0-4b13-483a-9b24-eeac6825c4e6",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797937169251
+      }
+    ],
+    "3.1 Define engine state and format helpers": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934981871
+      }
+    ],
+    "3.2 Implement bowler selection": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934982000
+      }
+    ],
+    "3.3 Implement `applyBall`": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934982200
+      }
+    ],
+    "3.4 Write property test for purity and determinism": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934982333
+      }
+    ],
+    "3.5 Write property test for the team total invariant": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934982473
+      }
+    ],
+    "3.6 Write property test for ball accounting by outcome type": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934982602
+      }
+    ],
+    "3.7 Write property test for strike rotation": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934982737
+      }
+    ],
+    "3.8 Write property test for bowler selection constraints": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934982896
+      }
+    ],
+    "3.9 Write property test for innings end conditions": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934983029
+      }
+    ],
+    "3.10 Write property test for invalid outcomes": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934983172
+      }
+    ],
+    "3.11 Write property test for overs and run-rate formatting": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934983571
+      }
+    ],
+    "3.12 Write engine unit tests E1-E10": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934983810
+      }
+    ],
+    "4. Checkpoint - Phase 1 complete": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934984056
+      }
+    ],
+    "5.1 Implement models, indexes and seeding": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934984180
+      }
+    ],
+    "5.2 Implement the Ball_Store and Ring_Buffer": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934984371
+      }
+    ],
+    "5.3 Write property test for the ring buffer": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934984498
+      }
+    ],
+    "5.4 Implement the Match_Queue, sampler and Simulator": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934984622
+      }
+    ],
+    "5.5 Write property test for persist before broadcast": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934984741
+      }
+    ],
+    "5.6 Write property test for Seq continuity": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934984905
+      }
+    ],
+    "5.7 Write property test for ball interval parsing": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934985064
+      }
+    ],
+    "5.8 Implement the hub, replay and presence": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934985199
+      }
+    ],
+    "5.9 Write property test for gapless replay": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934985341
+      }
+    ],
+    "5.10 Write property test for since normalisation": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934985493
+      }
+    ],
+    "5.11 Write property test for ball message completeness": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934985619
+      }
+    ],
+    "5.12 Write property test for presence": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934985739
+      }
+    ],
+    "5.13 Implement the match REST routes": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934985886
+      }
+    ],
+    "5.14 Write property test for the balls-since query": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934986091
+      }
+    ],
+    "5.15 Wire the bootstrap": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934986218
+      }
+    ],
+    "5.16 Implement the client store, backoff and WebSocket client": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934986357
+      }
+    ],
+    "5.17 Write property test for the client store merge": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934986477
+      }
+    ],
+    "5.18 Write property test for reconnect backoff": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934986602
+      }
+    ],
+    "5.19 Write the 50-client fan-out test": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934986786
+      }
+    ],
+    "5.20 Write tests R1-R7": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934987129
+      }
+    ],
+    "6. Checkpoint - Phase 2 complete": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934987269
+      }
+    ],
+    "7.1 Implement the limiter and auth middleware": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934987398
+      }
+    ],
+    "7.2 Implement signup and login": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934987522
+      }
+    ],
+    "7.3 Implement the admin simulate route": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934987802
+      }
+    ],
+    "7.4 Write property test for signup, role and public user shape": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934988027
+      }
+    ],
+    "7.5 Write tests A1-A7": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934988151
+      }
+    ],
+    "8. Checkpoint - Phase 3 complete": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934988282
+      }
+    ],
+    "9.1 Set up design tokens, fonts and themes": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934988461
+      }
+    ],
+    "9.2 Build the app shell, routing and screens": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934988603
+      }
+    ],
+    "9.3 Build the score block, Over_Tape, ball chips and state views": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934988843
+      }
+    ],
+    "9.4 Build the tabs and the announcer": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934989120
+      }
+    ],
+    "9.5 Build the Live and Scorecard tabs": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934989260
+      }
+    ],
+    "9.6 Write property test for tab keyboard navigation": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934989937
+      }
+    ],
+    "9.7 Write property test for announcement filtering and order": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934990372
+      }
+    ],
+    "9.8 Write property test for ball chip labelling": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934990673
+      }
+    ],
+    "9.9 Write the contrast unit test": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934990934
+      }
+    ],
+    "9.10 Write Playwright tests U1-U5 (Phase 4 part)": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934991055
+      }
+    ],
+    "10. Checkpoint - Phase 4 complete": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934991177
+      }
+    ],
+    "11.1 Implement scoring helpers": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934991374
+      }
+    ],
+    "11.2 Implement the Prediction_Service": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934991607
+      }
+    ],
+    "11.3 Implement the Leaderboard_Service": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934991805
+      }
+    ],
+    "11.4 Build the Predict tab": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934992040
+      }
+    ],
+    "11.5 Write property test for over scoring": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934992321
+      }
+    ],
+    "11.6 Write property test for idempotent scoring": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934992493
+      }
+    ],
+    "11.7 Write property test for prediction acceptance and locking": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934992760
+      }
+    ],
+    "11.8 Write property test for leaderboard ordering and ranking": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934993088
+      }
+    ],
+    "11.9 Write tests P1-P8": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934993270
+      }
+    ],
+    "12. Checkpoint - Phase 5 complete": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934993473
+      }
+    ],
+    "13.1 Implement normalisation and the local blocklist": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934993655
+      }
+    ],
+    "13.2 Implement the Chat_Service, abuse check and routes": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934993835
+      }
+    ],
+    "13.3 Build the Chat tab": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934993975
+      }
+    ],
+    "13.4 Write property test for normalisation and blocklist matching": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934994124
+      }
+    ],
+    "13.5 Write property test for the sliding-window rate limit": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934994260
+      }
+    ],
+    "13.6 Write property test for chat and ask input validation": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934994393
+      }
+    ],
+    "13.7 Write property test for the recent chat query": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934994549
+      }
+    ],
+    "13.8 Write tests C1-C7": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934994828
+      }
+    ],
+    "14. Checkpoint - Phase 6 complete": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934995185
+      }
+    ],
+    "15.1 Implement the Commentary_Validator and templates": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934995409
+      }
+    ],
+    "15.2 Implement the library and line selection": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934995580
+      }
+    ],
+    "15.3 Wire commentary into the ball pipeline": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934995749
+      }
+    ],
+    "15.4 Write property test for the commentary validator": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934995945
+      }
+    ],
+    "15.5 Write property test for commentary fallback and source labelling": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934996361
+      }
+    ],
+    "15.6 Write tests I (Phase 7a part)": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934996756
+      }
+    ],
+    "16. Checkpoint - Phase 7a complete": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934997176
+      }
+    ],
+    "17.1 Add the AI_Budget to the Gemini_Client": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934997456
+      }
+    ],
+    "17.2 Implement the batcher and commentary look-ahead": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934997838
+      }
+    ],
+    "17.3 Wire batching into the Simulator and presence": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934998169
+      }
+    ],
+    "17.4 Write property test for batching, presence and budget": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934998623
+      }
+    ],
+    "17.5 Write tests I (Phase 7b part)": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934998838
+      }
+    ],
+    "18. Checkpoint - Phase 7b complete": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934999018
+      }
+    ],
+    "19.1 Implement Intents, the matcher, queries and answer templates": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934999192
+      }
+    ],
+    "19.2 Implement the Ask route pipeline": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934999343
+      }
+    ],
+    "19.3 Implement the innings summary": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934999540
+      }
+    ],
+    "19.4 Build the Ask tab": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934999693
+      }
+    ],
+    "19.5 Write property test for ask validation, grounding and evidence": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797934999844
+      }
+    ],
+    "19.6 Write property test for ask cache identity": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935000085
+      }
+    ],
+    "19.7 Write property test for summary figures": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935000318
+      }
+    ],
+    "19.8 Write tests I (Phase 7c part)": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935000524
+      }
+    ],
+    "20. Checkpoint - Phase 7c complete": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935000716
+      }
+    ],
+    "21.1 Implement reduced motion, theme control and focus polish": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935000873
+      }
+    ],
+    "21.2 Wire the edge and error states everywhere": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935001010
+      }
+    ],
+    "21.3 Apply performance changes": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935001153
+      }
+    ],
+    "21.4 Write accessibility checks with axe-core": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935001277
+      }
+    ],
+    "21.5 Write Playwright tests U1-U5 (full)": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935001512
+      }
+    ],
+    "22. Checkpoint - Phase 8 complete": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935001631
+      }
+    ],
+    "23.1 Add the manifest, Service_Worker and cache policy": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935001767
+      }
+    ],
+    "23.2 Build the offline indicator and status page": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935001935
+      }
+    ],
+    "23.3 Implement web push": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935002187
+      }
+    ],
+    "23.4 Add voice input to the Ask tab": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935002426
+      }
+    ],
+    "23.5 Add the run progression chart": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935002609
+      }
+    ],
+    "23.6 Implement the Redis bridge and simulator lock": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935002874
+      }
+    ],
+    "23.7 Write property test for the offline cache": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935003102
+      }
+    ],
+    "23.8 Write property test for push subscription upsert": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935003378
+      }
+    ],
+    "23.9 Write push unit tests": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935003603
+      }
+    ],
+    "23.10 Write property test for the run progression series": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935003805
+      }
+    ],
+    "23.11 Write Redis integration tests": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935004020
+      }
+    ],
+    "23.12 Write Playwright tests for PWA behaviour": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935004388
+      }
+    ],
+    "24. Checkpoint - Phase 9 complete": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935004541
+      }
+    ],
+    "25.1 Write the README": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935004689
+      }
+    ],
+    "25.2 Add the secrets scan": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935004831
+      }
+    ],
+    "25.3 Write documentation checks": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935004967
+      }
+    ],
+    "26. Final checkpoint - Final check on the live link": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935005099
+      }
+    ],
+    "1. Phase 0: Skeleton and deploy": [
+      {
+        "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797935952549
+      }
+    ]
+  }
+}

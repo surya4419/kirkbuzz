@@ -1,0 +1,9 @@
+.env
+node_modules/
+web/dist/
+dist/
+build/
+coverage/
+test-results/
+playwright-report/
+*.log
