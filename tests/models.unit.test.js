@@ -31,7 +31,7 @@ describe('models', () => {
     expect(find('chats', { createdAt: 1 })[2].expireAfterSeconds).toBe(86400);
     expect(find('balls', { matchId: 1, seq: 1 })[2].unique).toBe(true);
     expect(find('users', { email: 1 })[2].unique).toBe(true);
-    expect(find('predictions', { userId: 1, matchId: 1, innings: 1, over: 1 })[2].unique).toBe(true);
+    expect(find('predictions', { userId: 1, matchId: 1, cycle: 1, innings: 1, over: 1 })[2].unique).toBe(true);
     expect(INDEX_SPECS).toHaveLength(10);
     expect(MAX_POOL_SIZE).toBe(10);
   });

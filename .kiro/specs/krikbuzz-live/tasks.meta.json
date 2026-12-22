@@ -71,6 +71,18 @@
     "9.8 Write property test for ball chip labelling": {
       "status": "passed",
       "lastRunTimestamp": 1797958388747
+    },
+    "11.6 Write property test for idempotent scoring": {
+      "status": "passed",
+      "lastRunTimestamp": 1797960624041
+    },
+    "11.8 Write property test for leaderboard ordering and ranking": {
+      "status": "passed",
+      "lastRunTimestamp": 1797960629907
+    },
+    "11.7 Write property test for prediction acceptance and locking": {
+      "status": "passed",
+      "lastRunTimestamp": 1797960746078
     }
   },
   "executionHistory": {
@@ -1075,6 +1087,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934991374
+      },
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797960117888
+      },
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797960149555
       }
     ],
     "11.2 Implement the Prediction_Service": [
@@ -1082,6 +1104,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934991607
+      },
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797960158574
+      },
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797960457759
       }
     ],
     "11.3 Implement the Leaderboard_Service": [
@@ -1089,6 +1121,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934991805
+      },
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797960462347
+      },
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797960573754
       }
     ],
     "11.4 Build the Predict tab": [
@@ -1096,6 +1138,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934992040
+      },
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797960579984
+      },
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797960760224
       }
     ],
     "11.5 Write property test for over scoring": [
@@ -1103,6 +1155,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934992321
+      },
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797960462965
+      },
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797960574569
       }
     ],
     "11.6 Write property test for idempotent scoring": [
@@ -1110,6 +1172,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934992493
+      },
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797960580742
+      },
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797960760728
       }
     ],
     "11.7 Write property test for prediction acceptance and locking": [
@@ -1117,6 +1189,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934992760
+      },
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797960581292
+      },
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797960761187
       }
     ],
     "11.8 Write property test for leaderboard ordering and ranking": [
@@ -1124,6 +1206,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934993088
+      },
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797960581930
+      },
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797960761973
       }
     ],
     "11.9 Write tests P1-P8": [
@@ -1131,6 +1223,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934993270
+      },
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797960762524
+      },
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797960854518
       }
     ],
     "12. Checkpoint - Phase 5 complete": [
@@ -1138,6 +1240,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934993473
+      },
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797960855317
+      },
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797961121373
       }
     ],
     "13.1 Implement normalisation and the local blocklist": [
@@ -1551,6 +1663,13 @@
         "executionId": "b2727b38-62d3-4c82-85a4-f56754ec8afb",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797959023768
+      }
+    ],
+    "11. Phase 5: Predictions and leaderboard": [
+      {
+        "executionId": "c0eeaa23-8f2e-4992-920f-bc7b969fe9ae",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797960854806
       }
     ]
   }

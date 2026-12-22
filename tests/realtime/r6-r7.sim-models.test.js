@@ -172,6 +172,31 @@ describe('R7 indexes, seed and balls-since route', () => {
     expect(db.indexes.get('users:{"email":1}')).toEqual({ unique: true });
   });
 
+  it('R7 drops a stale unique predictions index (no cycle) before creating the new one', async () => {
+    const dropped = [];
+    const created = [];
+    const log = { info: (m) => created.push(`log:${m}`) };
+    const db = {
+      collection: (name) => ({
+        createIndex: async (keys) => void created.push(`${name}:${JSON.stringify(keys)}`),
+        indexes: async () =>
+          name === 'predictions'
+            ? [
+                { name: '_id_', key: { _id: 1 } },
+                { name: 'old', key: { userId: 1, matchId: 1, innings: 1, over: 1 }, unique: true },
+                { name: 'cur', key: { userId: 1, matchId: 1, cycle: 1, innings: 1, over: 1 }, unique: true },
+                { name: 'plain', key: { matchId: 1, innings: 1, over: 1, scored: 1 } },
+              ]
+            : [],
+        dropIndex: async (n) => void dropped.push(n),
+      }),
+    };
+    await ensureIndexes(db, log);
+    expect(dropped).toEqual(['old']);
+    expect(created.some((c) => c.startsWith('log:') && c.includes('stale'))).toBe(true);
+    expect(created).toContain('predictions:{"userId":1,"matchId":1,"cycle":1,"innings":1,"over":1}');
+  });
+
   it('R7 aborts when index creation fails', async () => {
     const db = { collection: () => ({ createIndex: async () => { throw new Error('no perms'); } }) };
     await expect(ensureIndexes(db)).rejects.toThrow(/Index creation failed.*no perms/);

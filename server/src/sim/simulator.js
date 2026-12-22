@@ -74,6 +74,7 @@ export function createSimulator({
   isKnownMatch = (id) => id === DEMO_MATCH_ID,
   commentaryFor,
   onError = (err) => console.error('[simulator]', err),
+  hooks = {},
 } = {}) {
   const interval = parseBallInterval(ballIntervalMs).value;
   const ringMap = new Map();
@@ -124,6 +125,7 @@ export function createSimulator({
   async function deliver(matchId, outcomeFn) {
     const entry = await ensureLoaded(matchId);
     const { state: prepared, cycle } = advance(entry.state, entry.cycle);
+    await runHook('beforeBall', { matchId, state: prepared, cycle });
     const res = applyBall(prepared, outcomeFn());
     if (!res.ok) {
       throw new AppError('VALIDATION', 400, `Delivery rejected: ${res.error.reason}`);
@@ -152,13 +154,25 @@ export function createSimulator({
     } catch (err) {
       onError(err);
     }
+    await runHook('afterBall', { matchId, record, state: res.state, cycle });
     return record;
   }
 
+  /** Optional hooks run inside the Match_Queue; a failing hook never fails the delivery. */
+  async function runHook(name, ctx) {
+    if (typeof hooks[name] !== 'function') return;
+    try {
+      await hooks[name](ctx);
+    } catch (err) {
+      onError(err);
+    }
+  }
+
   function reset(matchId) {
-    return ensureLoaded(matchId).then((entry) => {
+    return ensureLoaded(matchId).then(async (entry) => {
       entry.state = newInningsState(1);
       entry.cycle += 1;
+      await runHook('afterReset', { matchId, state: entry.state, cycle: entry.cycle });
       return { ok: true, seq: entry.nextSeq - 1 };
     });
   }
@@ -236,6 +250,11 @@ export function createSimulator({
       timer = null;
     },
     simulate,
+    /**
+     * Committed { state, cycle, nextSeq } for a match, loading it from the store if needed.
+     * MUST be called from inside the Match_Queue.
+     */
+    loadEntry: (matchId) => ensureLoaded(matchId),
     /** Committed view for tests and diagnostics. */
     peek: (matchId) => entries.get(matchId) ?? null,
   };

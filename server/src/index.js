@@ -7,7 +7,7 @@ import { createApp } from './app.js';
 import { connectDb } from './models/connect.js';
 import { ensureIndexes } from './models/indexes.js';
 import { seedIfEmpty } from './models/seed.js';
-import { Match, Player, User } from './models/index.js';
+import { Match, Player, Prediction, User } from './models/index.js';
 import { createBallStore } from './models/Ball.js';
 import { createHub } from './ws/hub.js';
 import { createRingBuffer, fillRingBuffer } from './ws/ringBuffer.js';
@@ -16,6 +16,11 @@ import { ballsRouter } from './routes/balls.js';
 import { authRouter } from './routes/auth.js';
 import { simulateRouter } from './routes/simulate.js';
 import { createSimulator } from './sim/simulator.js';
+import { createMatchQueue } from './sim/matchQueue.js';
+import { predictionsRouter } from './routes/predictions.js';
+import { createPredictionService } from './services/predictions.js';
+import { createLeaderboardService } from './services/leaderboard.js';
+import { leaderboardRouter } from './routes/leaderboard.js';
 
 /** Mongoose documents use `_id`; the routes expect `id` as well. */
 const withId = (doc) => (doc ? { ...doc, id: String(doc._id) } : null);
@@ -28,6 +33,7 @@ export function createDataAdapters({
   MatchModel = Match,
   PlayerModel = Player,
   UserModel = User,
+  PredictionModel = Prediction,
   store = createBallStore(),
 } = {}) {
   return {
@@ -42,6 +48,18 @@ export function createDataAdapters({
         }
       },
       create: async (doc) => withId((await UserModel.create(doc)).toObject()),
+      addPoints: async (id, points) => {
+        await UserModel.updateOne({ _id: String(id) }, { $inc: { points } });
+      },
+    },
+    predictions: {
+      create: async (doc) => (await PredictionModel.create(doc)).toObject(),
+      findOne: async (filter) => PredictionModel.findOne(filter).lean(),
+      find: async (filter) => PredictionModel.find(filter).lean(),
+      markScored: async (id, points) => {
+        const r = await PredictionModel.updateOne({ _id: id, scored: false }, { $set: { scored: true, points } });
+        return r.modifiedCount ?? r.nModified ?? 0;
+      },
     },
     matches: {
       list: async () => (await MatchModel.find({}).sort({ createdAt: 1 }).lean()).map(withId),
@@ -52,6 +70,29 @@ export function createDataAdapters({
         PlayerModel.find({ matchId: String(match.id ?? match._id) }).sort({ order: 1 }).lean(),
     },
     balls: { listSince: (matchId, since) => store.ballsSince(matchId, since) },
+    leaderboard: {
+      allTime: async (limit) =>
+        (
+          await UserModel.find({}, { displayName: 1, points: 1, createdAt: 1 })
+            .sort({ points: -1, createdAt: 1, _id: 1 })
+            .limit(limit)
+            .lean()
+        ).map((u) => ({ userId: String(u._id), displayName: u.displayName, points: u.points ?? 0, createdAt: u.createdAt })),
+      matchTotals: async (matchId, limit) => {
+        const rows = await PredictionModel.aggregate([
+          { $match: { matchId: String(matchId), points: { $gt: 0 } } },
+          { $group: { _id: '$userId', points: { $sum: '$points' } } },
+          { $match: { points: { $gt: 0 } } },
+          { $addFields: { uid: { $convert: { input: '$_id', to: 'objectId', onError: null, onNull: null } } } },
+          { $lookup: { from: 'users', localField: 'uid', foreignField: '_id', as: 'user' } },
+          { $unwind: '$user' },
+          { $project: { _id: 0, userId: { $toString: '$_id' }, points: 1, displayName: '$user.displayName', createdAt: '$user.createdAt' } },
+          { $sort: { points: -1, createdAt: 1, userId: 1 } },
+          { $limit: limit },
+        ]);
+        return rows;
+      },
+    },
     isKnownMatch: async (id) => Boolean(await MatchModel.exists({ _id: String(id) })),
     listMatchIds: async () => (await MatchModel.find({}, { _id: 1 }).lean()).map((m) => String(m._id)),
     store,
@@ -99,8 +140,35 @@ export async function startRuntime({
   });
   hub.attach(server);
 
-  const simulator = createSim({
+  // One Match_Queue shared by the simulator and the Prediction_Service so that
+  // locking, settlement and submissions are serialised with every delivery.
+  const queue = createMatchQueue();
+  let simulator = null;
+  const leaderboardService = adapters.leaderboard
+    ? createLeaderboardService({
+        source: { ...adapters.leaderboard, isKnownMatch },
+        broadcastMessage: (id, msg) => hub.broadcastMessage(id, msg),
+        onError: (err) => log.error('[leaderboard]', err?.message ?? err),
+      })
+    : null;
+  const predictionService =
+    adapters.predictions && adapters.users
+      ? createPredictionService({
+          queue,
+          loadEntry: (id) => simulator.loadEntry(id),
+          store,
+          predictions: adapters.predictions,
+          users: adapters.users,
+          broadcastMessage: (id, msg) => hub.broadcastMessage(id, msg),
+          onSettled: ({ matchId }) => leaderboardService?.notifyPointsChanged(matchId),
+          onError: (err) => log.error('[predictions]', err?.message ?? err),
+        })
+      : null;
+
+  simulator = createSim({
     store,
+    queue,
+    hooks: predictionService?.hooks,
     broadcast: hub.broadcast,
     rings: ringFor,
     ballIntervalMs: config.BALL_INTERVAL_MS,
@@ -117,6 +185,19 @@ export async function startRuntime({
     api.use(simulateRouter({ simulator, users: adapters.users, secret: () => config.JWT_SECRET }));
   }
 
+  if (predictionService) {
+    api.use(
+      predictionsRouter({
+        predictions: predictionService,
+        users: adapters.users,
+        secret: () => config.JWT_SECRET,
+        isKnownMatch,
+      }),
+    );
+  }
+
+  if (leaderboardService) api.use(leaderboardRouter({ leaderboard: leaderboardService }));
+
   simulator.start(); // first tick is scheduled within BALL_INTERVAL_MS (<= 3 s)
 
   return {
@@ -124,6 +205,7 @@ export async function startRuntime({
     hub,
     async stop() {
       simulator.stop();
+      leaderboardService?.stop();
       hub.close();
       await disconnect();
     },

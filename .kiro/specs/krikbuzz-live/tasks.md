@@ -283,48 +283,48 @@ Every checkpoint means the following, in order:
 - [x] 10. Checkpoint - Phase 4 complete
   - Run the full test suite including the Playwright tests and show the real console output with pass and fail counts. Check the match screen on a phone-sized viewport on the live link, in both themes. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 11. Phase 5: Predictions and leaderboard
-  - [ ] 11.1 Implement scoring helpers
+- [x] 11. Phase 5: Predictions and leaderboard
+  - [x] 11.1 Implement scoring helpers
     - Write `services/scoring.js` with `bucketOf(runs)`, `overRuns(deliveries)` (sum of runs plus extras of every delivery, wides included) and `scoreOver(predictedBucket, overRuns)` (10 for the containing bucket, 3 for an adjacent one, 0 otherwise, with `0-5` and `11+` not adjacent)
     - _Requirements: 9.7_
 
-  - [ ] 11.2 Implement the Prediction_Service
+  - [x] 11.2 Implement the Prediction_Service
     - Write `services/predictions.js` and `routes/predictions.js`: POST `/api/matches/:id/predictions` (fan only, Zod bucket check returning 400 VALIDATION, 401 for a Guest). Track `openOver` in the Match_Queue context: accept only `over === openOver` of the current innings, else 409 LOCKED. A second prediction by the same user for the same over returns 409 DUPLICATE and keeps the first (the unique index is the final guard)
     - Lock inside the queue when the first delivery of an over is processed, then move `openOver` to `n + 1` and broadcast `prediction_window { matchId, innings, over }`
     - Settle when the sixth legal ball is applied with `updateOne({ _id, scored: false }, ...)` and `$inc` on `users.points` only when the modified count is 1, so a repeated settlement changes nothing
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9_
 
-  - [ ] 11.3 Implement the Leaderboard_Service
+  - [x] 11.3 Implement the Leaderboard_Service
     - Write `services/leaderboard.js` and `routes/leaderboard.js`: `rank(entries)` sorted by points descending, then `createdAt` ascending, then `userId` ascending, with ties sharing the lowest rank, at most 100 entries. All-time uses `users.points`. The `match` scope aggregates `predictions` (`$group`, `$match points > 0`, `$lookup` for display names) and returns 404 NOT_FOUND for an unknown match. An empty result returns success with an empty list
     - Broadcast a `leaderboard` message within 2 seconds when scoring changes points, coalesced to at most one per second
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6_
 
-  - [ ] 11.4 Build the Predict tab
+  - [x] 11.4 Build the Predict tab
     - Three bucket buttons, status text ("Open for over N", "Locked"), the user's current prediction, the locked state on `LOCKED` or a closed window, the rate-limited state, and a leaderboard with an All-time and This match toggle that updates from `leaderboard` messages. Guests see a prompt to sign in
     - _Requirements: 9.1, 9.4, 9.9, 10.1, 10.2, 10.4, 15.9_
 
-  - [ ] 11.5 Write property test for over scoring
+  - [x] 11.5 Write property test for over scoring
     - **Property 21: Over scoring**
     - **Validates: Requirements 9.7**
 
-  - [ ] 11.6 Write property test for idempotent scoring
+  - [x] 11.6 Write property test for idempotent scoring
     - **Property 22: Scoring is idempotent**
     - **Validates: Requirements 9.8**
 
-  - [ ] 11.7 Write property test for prediction acceptance and locking
+  - [x] 11.7 Write property test for prediction acceptance and locking
     - **Property 20: Prediction acceptance and locking**
     - **Validates: Requirements 9.1, 9.2, 9.3, 9.4, 9.5**
 
-  - [ ] 11.8 Write property test for leaderboard ordering and ranking
+  - [x] 11.8 Write property test for leaderboard ordering and ranking
     - **Property 23: Leaderboard ordering and ranking**
     - **Validates: Requirements 10.1, 10.2, 10.3**
 
-  - [ ] 11.9 Write tests P1-P8
+  - [x] 11.9 Write tests P1-P8
     - Vitest and Supertest tests with the ID in each name: valid and invalid bucket, window open and lock on the first delivery, `LOCKED` for current, past and far-future overs, `DUPLICATE`, Guest 401, scoring 10, 3 and 0, repeated settlement, `prediction_window` broadcast, leaderboard scopes, tie order and the 2-second leaderboard broadcast
     - If the original test sheet defines specific cases for P1-P8, map those cases instead
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 19.3_
 
-- [ ] 12. Checkpoint - Phase 5 complete
+- [x] 12. Checkpoint - Phase 5 complete
   - Run the full test suite and show the real console output with pass and fail counts. Make a prediction, watch it lock and score, and check the leaderboard on the live link with two accounts. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 13. Phase 6: Chat and moderation

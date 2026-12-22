@@ -240,7 +240,7 @@ const q = createMatchQueue();
 q.run(matchId, async (ctx) => result)   // tasks for one matchId execute strictly one at a time
 ```
 
-Implementation: `Map<matchId, Promise>` where each task is chained on the previous tail with `.then(task, task)`, and a rejected task never blocks the chain. The Simulator, admin simulation and prediction submission (which reads the lock state) all use it. Queue state per match holds the live engine state, `nextSeq`, `cycle`, the plan for look-ahead and the prediction window `{innings, openOver}`.
+Implementation: `Map<matchId, Promise>` where each task is chained on the previous tail with `.then(task, task)`, and a rejected task never blocks the chain. The Simulator, admin simulation and prediction submission (which reads the lock state) all use it. Queue state per match holds the live engine state, `nextSeq`, `cycle`, the plan for look-ahead and the prediction window `{cycle, innings, openOver}`.
 
 ### Simulator (`sim/simulator.js`)
 
@@ -325,7 +325,7 @@ lockOnFirstDelivery(matchState, ball)     // called by the pipeline for the firs
 settleOver(matchId, innings, over)        // idempotent
 ```
 
-Window rule: the open over for a match is `openOver = lastBall.over + 1` within the current innings, and `0` before the first ball of an innings. A submission is accepted only when `over === openOver` and the innings matches. Anything else (current, locked, past, far-future) gets `LOCKED`. The first delivery of over `n` is processed in the queue, which moves `openOver` to `n+1` and broadcasts `prediction_window { over: n+1 }`. A submission queued after that sees the new `openOver`, so a prediction for over `n` is rejected without any timer (Req 9.3, 9.4). A second prediction by the same user for the same over returns `DUPLICATE` (unique index `(userId, matchId, innings, over)` is the final guard) and the first is kept.
+Window rule: the open over for a match is `openOver = lastBall.over + 1` within the current innings, and `0` before the first ball of an innings. A submission is accepted only when `over === openOver` and the innings matches. Anything else (current, locked, past, far-future) gets `LOCKED`. The first delivery of over `n` is processed in the queue, which moves `openOver` to `n+1` and broadcasts `prediction_window { matchId, cycle, innings, over: n+1 }`. A submission queued after that sees the new `openOver`, so a prediction for over `n` is rejected without any timer (Req 9.3, 9.4). A second prediction by the same user for the same over returns `DUPLICATE` (unique index `(userId, matchId, cycle, innings, over)` is the final guard) and the first is kept. The `cycle` is taken from the queue entry, so the same slot in a later Cycle (the demo match wraps, or an admin reset) is a new slot. A prediction is stored with the Cycle of its window, and settlement and `GET .../predictions/me` filter on it.
 
 Adjacency: `0-5`–`6-10` and `6-10`–`11+` score 3, `0-5`–`11+` scores 0.
 
@@ -499,7 +499,7 @@ Server to client message types: `ball`, `commentary`, `chat`, `prediction_window
 // chat
 { "type":"chat","id":"...","userId":"...","displayName":"...","text":"...","createdAt":"..." }
 // prediction_window
-{ "type":"prediction_window","matchId":"demo","innings":1,"over":7 }
+{ "type":"prediction_window","matchId":"demo","cycle":3,"innings":1,"over":7 }
 // leaderboard
 { "type":"leaderboard","scope":"all","entries":[{ "rank":1,"userId":"...","displayName":"...","points":23 }] }
 // presence
@@ -528,7 +528,7 @@ Nine collections exactly: `users`, `matches`, `players`, `balls`, `predictions`,
   extraType, totalRuns, wicket, dismissal, score:{runs,wickets,overs,runRate,target},
   commentary, commentarySource, timestamp, createdAt: Date }
 // predictions
-{ _id, userId, matchId, innings, over, bucket, points: 0, scored: false, createdAt }
+{ _id, userId, matchId, cycle, innings, over, bucket, points: 0, scored: false, createdAt }
 // chats
 { _id, matchId, userId, displayName, text, createdAt: Date }
 // commentary (library storage and optional generated-line audit)
@@ -548,7 +548,7 @@ Nine collections exactly: `users`, `matches`, `players`, `balls`, `predictions`,
 | `chats` | `{ createdAt: 1 }`, `expireAfterSeconds: 86400` | 24-hour TTL |
 | `chats` | `{ matchId: 1, createdAt: -1 }` | Recent 50 query |
 | `users` | `{ email: 1 }` unique | Duplicate signup guard |
-| `predictions` | `{ userId: 1, matchId: 1, innings: 1, over: 1 }` unique | One prediction per over |
+| `predictions` | `{ userId: 1, matchId: 1, cycle: 1, innings: 1, over: 1 }` unique | One prediction per over per Cycle. On startup `ensureIndexes` drops any other unique index on `predictions` (for example the older key without `cycle`) before creating this one. |
 | `predictions` | `{ matchId: 1, innings: 1, over: 1, scored: 1 }` | Settlement lookup |
 | `users` | `{ points: -1, createdAt: 1, _id: 1 }` | All-time leaderboard |
 | `pushSubs` | `{ endpoint: 1 }` unique | Upsert by endpoint |

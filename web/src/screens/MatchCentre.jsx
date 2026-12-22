@@ -7,6 +7,7 @@ import { createAnnouncer } from '../store/announcer.js';
 import Announcer from '../components/Announcer.jsx';
 import LiveTab from '../components/LiveTab.jsx';
 import OverTape from '../components/OverTape.jsx';
+import PredictTab from '../components/PredictTab.jsx';
 import ScoreBlock from '../components/ScoreBlock.jsx';
 import ScorecardTab from '../components/ScorecardTab.jsx';
 import StateView from '../components/StateView.jsx';
@@ -32,6 +33,13 @@ export default function MatchCentre() {
   const [conn, setConn] = useState('reconnecting');
   const [caughtUp, setCaughtUp] = useState(false);
   const [tab, setTab] = useState('live');
+  const [windowMsg, setWindowMsg] = useState(null);
+  const [leaderboardMsg, setLeaderboardMsg] = useState(null);
+
+  useEffect(() => {
+    setWindowMsg(null);
+    setLeaderboardMsg(null);
+  }, [id]);
 
   const announcer = useMemo(() => createAnnouncer(), [id]);
   useEffect(() => () => announcer.destroy(), [announcer]);
@@ -75,6 +83,10 @@ export default function MatchCentre() {
       wsBase: wsBase(),
       onState: (s) => setConn(s),
       onCaughtUp: () => setCaughtUp(true),
+      onMessage: (msg) => {
+        if (msg.type === 'prediction_window') setWindowMsg(msg);
+        else if (msg.type === 'leaderboard') setLeaderboardMsg(msg);
+      },
     });
     client.start();
     return () => {
@@ -118,7 +130,7 @@ export default function MatchCentre() {
   const panels = {
     live: <LiveTab balls={balls} names={names} />,
     scorecard: <ScorecardTab state={data?.state} balls={balls} names={names} />,
-    predict: empty('Predictions are not available yet'),
+    predict: <PredictTab matchId={id} windowMsg={windowMsg} leaderboardMsg={leaderboardMsg} />,
     chat: empty('No messages yet'),
     ask: empty('Ask is not available yet'),
   };

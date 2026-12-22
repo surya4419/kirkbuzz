@@ -83,6 +83,7 @@ export const Ball = define('Ball', 'balls', {
 export const Prediction = define('Prediction', 'predictions', {
   userId: { type: Schema.Types.Mixed, required: true },
   matchId: { type: String, required: true },
+  cycle: { type: Number, required: true, default: 1 },
   innings: { type: Number, required: true },
   over: { type: Number, required: true },
   bucket: { type: String, required: true },
