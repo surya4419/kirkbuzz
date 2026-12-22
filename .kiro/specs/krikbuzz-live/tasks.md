@@ -233,54 +233,54 @@ Every checkpoint means the following, in order:
 - [x] 8. Checkpoint - Phase 3 complete
   - Run the full test suite and show the real console output with pass and fail counts. Sign up, log in and call the simulate route as Admin and as a Fan on the live link. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 9. Phase 4: Match screen
-  - [ ] 9.1 Set up design tokens, fonts and themes
+- [x] 9. Phase 4: Match screen
+  - [x] 9.1 Set up design tokens, fonts and themes
     - Write `styles/tokens.css` with the light and dark tokens from the design (`--bg`, `--surface`, `--ink`, `--ink-muted`, `--accent`, `--four`, `--six`, `--wicket`, `--extra`, `--border`) set by `[data-theme]` and defaulting to `prefers-color-scheme`, and map Tailwind colours to the variables
     - Self-host Barlow Condensed (600, 700, tabular numerals) and Figtree in `web/public/fonts` with `font-display: swap`. Apply a 44 by 44 px minimum size to interactive controls and a 3 px focus ring using `--accent`
     - _Requirements: 15.5, 16.7, 16.8_
 
-  - [ ] 9.2 Build the app shell, routing and screens
+  - [x] 9.2 Build the app shell, routing and screens
     - Write `App.jsx` and `routes.jsx` with the header, nav, `<main id="main" tabindex="-1">` and footer landmarks, and a skip link as the first focusable element that moves focus to `#main`
     - Build the seven screens: match list, match centre, sign in, sign up (inline field errors from `error.fields`), profile, admin and 404 (with a control to the match list). Add an auth context and `api/client.js`. Omit the admin link unless the role is `admin`, show the blocked state for a non-admin who opens the admin route, and let Guests view matches, scorecards and balls
     - _Requirements: 6.13, 15.1, 15.6, 15.7, 15.8, 16.1, 16.2_
 
-  - [ ] 9.3 Build the score block, Over_Tape, ball chips and state views
+  - [x] 9.3 Build the score block, Over_Tape, ball chips and state views
     - Write `ScoreBlock` (sticky at the top above the tab content), `BallChip` (visible text label `0`, `1` to `3`, `4`, `6`, `W`, `Wd`, `Nb`, `B` and an `aria-label` such as "Over 6.2, four runs", with shape cues as well as colour), `OverTape` (exactly one chip per delivery of the current over, in order, cleared when a new over starts) and `StateView` with the eight distinct states: loading, empty, error, reconnecting, caught-up, locked, rate-limited and blocked
     - _Requirements: 15.2, 15.3, 15.9, 16.6_
 
-  - [ ] 9.4 Build the tabs and the announcer
+  - [x] 9.4 Build the tabs and the announcer
     - Write `Tabs` following the WAI-ARIA tabs pattern (`role="tablist"`, `role="tab"` with `aria-selected`, roving `tabindex`, one visible `role="tabpanel"`) in the order Live, Scorecard, Predict, Chat, Ask, with a pure `nextTabIndex(current, key, count)` for Right, Left, Home, End and wrap-around
     - Write `store/announcer.js` (`createAnnouncer()`): queue messages only for wickets, fours, sixes and over ends, flush in arrival order to one `aria-live="polite"` region at one message per 1-second slot, and drop none
     - _Requirements: 15.4, 16.3, 16.4, 16.5_
 
-  - [ ] 9.5 Build the Live and Scorecard tabs
+  - [x] 9.5 Build the Live and Scorecard tabs
     - Live tab: ball list with commentary and an "AI" label only when `commentarySource` is `gemini`, stop auto-scroll when the user is more than 80 px above the newest ball and show a "N new balls" control that scrolls to the newest ball within 500 ms and hides itself, and show the "Catch me up" banner (balls missed and current score) after 60 seconds or more away with at least one missed ball
     - Scorecard tab: batters, bowlers, extras and fall of wickets from the match state
     - Stub the Predict, Chat and Ask tab panels with the empty state until their phases
     - _Requirements: 15.10, 15.11, 15.13, 8.8, 8.9_
 
-  - [ ] 9.6 Write property test for tab keyboard navigation
+  - [x] 9.6 Write property test for tab keyboard navigation
     - **Property 36: Tab keyboard navigation**
     - **Validates: Requirements 16.3**
 
-  - [ ] 9.7 Write property test for announcement filtering and order
+  - [x] 9.7 Write property test for announcement filtering and order
     - **Property 37: Announcement filtering and order**
     - **Validates: Requirements 16.4, 16.5**
 
-  - [ ] 9.8 Write property test for ball chip labelling
+  - [x] 9.8 Write property test for ball chip labelling
     - **Property 38: Ball chip labelling**
     - **Validates: Requirements 16.6, 15.3**
 
-  - [ ] 9.9 Write the contrast unit test
+  - [x] 9.9 Write the contrast unit test
     - Compute the WCAG contrast ratio for every text and background token pair in both themes (4.5:1 for small text, 3:1 for large text and chip borders) and treat the test as the source of truth for the hex values
     - _Requirements: 16.7_
 
-  - [ ] 9.10 Write Playwright tests U1-U5 (Phase 4 part)
+  - [x] 9.10 Write Playwright tests U1-U5 (Phase 4 part)
     - Include the ID in each test name. Cover the sticky score block, the Over_Tape chips, tab keyboard use, the skip link focus move, the "N new balls" control and the "Catch me up" banner, guest viewing and the 404 and blocked screens
     - If the original test sheet defines specific cases for U1-U5, map those cases instead
     - _Requirements: 6.13, 15.2, 15.3, 15.4, 15.7, 15.8, 15.10, 15.11, 15.13, 16.1, 16.2, 16.3, 19.4_
 
-- [ ] 10. Checkpoint - Phase 4 complete
+- [x] 10. Checkpoint - Phase 4 complete
   - Run the full test suite including the Playwright tests and show the real console output with pass and fail counts. Check the match screen on a phone-sized viewport on the live link, in both themes. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 11. Phase 5: Predictions and leaderboard

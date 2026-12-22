@@ -1,0 +1,144 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { api } from '../api/client.js';
+import { createWsClient } from '../api/ws.js';
+import { createMatchStore } from '../store/matchStore.js';
+import { createAnnouncer } from '../store/announcer.js';
+import Announcer from '../components/Announcer.jsx';
+import LiveTab from '../components/LiveTab.jsx';
+import OverTape from '../components/OverTape.jsx';
+import ScoreBlock from '../components/ScoreBlock.jsx';
+import ScorecardTab from '../components/ScorecardTab.jsx';
+import StateView from '../components/StateView.jsx';
+import Tabs from '../components/Tabs.jsx';
+import { isLiveBall, playerNames } from './matchCentreHelpers.js';
+
+function wsBase() {
+  const { protocol, host } = window.location;
+  return `${protocol === 'https:' ? 'wss:' : 'ws:'}//${host}`;
+}
+
+/**
+ * Match centre. Guests may view matches, scorecards and balls.
+ * Fetches the match, subscribes to the live stream and renders the score block, over tape and tabs.
+ */
+export default function MatchCentre() {
+  const { id } = useParams();
+  const [status, setStatus] = useState('loading');
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  const [balls, setBalls] = useState([]);
+  const [conn, setConn] = useState('reconnecting');
+  const [caughtUp, setCaughtUp] = useState(false);
+  const [tab, setTab] = useState('live');
+
+  const announcer = useMemo(() => createAnnouncer(), [id]);
+  useEffect(() => () => announcer.destroy(), [announcer]);
+
+  useEffect(() => {
+    const ctl = new AbortController();
+    setStatus('loading');
+    api(`/matches/${encodeURIComponent(id)}`, { signal: ctl.signal })
+      .then((d) => {
+        setData(d);
+        setStatus('ready');
+      })
+      .catch((e) => {
+        if (e?.name === 'AbortError') return;
+        setError(e);
+        setStatus('error');
+      });
+    return () => ctl.abort();
+  }, [id, attempt]);
+
+  // Live stream: store + ws client.
+  useEffect(() => {
+    if (status !== 'ready') return undefined;
+    const store = createMatchStore();
+    setBalls([]);
+    setCaughtUp(false);
+    let announced = 0;
+    const unsub = store.subscribe(() => {
+      const all = store.balls;
+      setBalls(all);
+      for (const b of all) {
+        if (b.seq > announced) {
+          announced = b.seq;
+          if (isLiveBall(b)) announcer.push(b);
+        }
+      }
+    });
+    const client = createWsClient({
+      matchId: id,
+      store,
+      wsBase: wsBase(),
+      onState: (s) => setConn(s),
+      onCaughtUp: () => setCaughtUp(true),
+    });
+    client.start();
+    return () => {
+      unsub();
+      client.stop();
+    };
+  }, [id, status, announcer]);
+
+  // Refresh the state snapshot for the scorecard when new balls arrive while it is open.
+  const lastSeq = balls[balls.length - 1]?.seq ?? 0;
+  useEffect(() => {
+    if (tab !== 'scorecard' || status !== 'ready' || lastSeq === 0) return undefined;
+    const ctl = new AbortController();
+    api(`/matches/${encodeURIComponent(id)}`, { signal: ctl.signal })
+      .then((d) => setData(d))
+      .catch(() => {});
+    return () => ctl.abort();
+  }, [tab, lastSeq, id, status]);
+
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  const names = useMemo(() => playerNames(data?.squads), [data?.squads]);
+
+  if (status === 'loading') return <StateView kind="loading" />;
+  if (status === 'error') {
+    return (
+      <StateView
+        kind="error"
+        heading={error?.status === 404 ? 'Match not found' : 'Could not load match'}
+        onRetry={error?.status === 404 ? undefined : retry}
+      >
+        <p>{error?.message}</p>
+        <Link to="/" className="mt-2 inline-block underline">
+          Back to matches
+        </Link>
+      </StateView>
+    );
+  }
+
+  const newest = balls[balls.length - 1];
+  const empty = (heading) => <StateView kind="empty" heading={heading}>This arrives in a later update.</StateView>;
+  const panels = {
+    live: <LiveTab balls={balls} names={names} />,
+    scorecard: <ScorecardTab state={data?.state} balls={balls} names={names} />,
+    predict: empty('Predictions are not available yet'),
+    chat: empty('No messages yet'),
+    ask: empty('Ask is not available yet'),
+  };
+
+  return (
+    <section aria-labelledby="mc-h">
+      <h1 id="mc-h" className="mb-3 font-display text-2xl font-bold">
+        {data?.match?.title ?? id}
+      </h1>
+      <Announcer announcer={announcer} />
+      <ScoreBlock title={data?.match?.title} score={newest?.score ?? null} innings={newest?.innings ?? data?.state?.innings} />
+      <OverTape balls={balls} />
+      <div className="my-2" data-testid="connection">
+        {conn === 'connected' && caughtUp ? (
+          <StateView kind="caught-up" />
+        ) : conn !== 'connected' ? (
+          <StateView kind="reconnecting" />
+        ) : null}
+      </div>
+      <Tabs panels={panels} active={tab} onChange={setTab} />
+    </section>
+  );
+}

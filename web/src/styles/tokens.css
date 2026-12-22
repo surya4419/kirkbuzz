@@ -1,0 +1,144 @@
+/* Design tokens. Hex values are the source of truth (see design.md, Design tokens). */
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-600.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-700.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url('/fonts/figtree-var.woff2') format('woff2');
+}
+
+:root {
+  color-scheme: light;
+  --bg: #f6f7f4;
+  --surface: #ffffff;
+  --ink: #101814;
+  --ink-muted: #4a5a50;
+  --accent: #0b6b3a;
+  --four: #0a5cb5;
+  --six: #7a2bb8;
+  --wicket: #b3261e;
+  --extra: #8a5a00;
+  --border: #cbd5ce;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0e1411;
+    --surface: #17201b;
+    --ink: #eef3ef;
+    --ink-muted: #a9b8ae;
+    --accent: #4ade80;
+    --four: #7db8ff;
+    --six: #d2a6ff;
+    --wicket: #ff8a80;
+    --extra: #f5c451;
+    --border: #2c3a32;
+  }
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f6f7f4;
+  --surface: #ffffff;
+  --ink: #101814;
+  --ink-muted: #4a5a50;
+  --accent: #0b6b3a;
+  --four: #0a5cb5;
+  --six: #7a2bb8;
+  --wicket: #b3261e;
+  --extra: #8a5a00;
+  --border: #cbd5ce;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0e1411;
+  --surface: #17201b;
+  --ink: #eef3ef;
+  --ink-muted: #a9b8ae;
+  --accent: #4ade80;
+  --four: #7db8ff;
+  --six: #d2a6ff;
+  --wicket: #ff8a80;
+  --extra: #f5c451;
+  --border: #2c3a32;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Figtree', system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 700;
+}
+
+.tabular,
+.font-score {
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Minimum touch target for interactive controls. */
+button,
+a[href],
+input:not([type='hidden']),
+select,
+textarea,
+summary,
+[role='button'],
+[role='tab'],
+[role='link'] {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Visible 3 px focus ring with a 2 px offset. */
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Tabs: spacing, selected indicator, and no overflow on phones */
+[role='tablist'] {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+[role='tablist'] [role='tab'] {
+  flex: 0 0 auto;
+  padding: 0 12px;
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: inherit;
+  font: inherit;
+}
+[role='tablist'] [role='tab'][aria-selected='true'] {
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}

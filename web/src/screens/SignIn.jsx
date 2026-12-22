@@ -1,0 +1,60 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ApiError, fieldErrors } from '../api/client.js';
+import { useAuth } from '../auth/AuthContext.jsx';
+import Field from '../components/Field.jsx';
+
+export default function SignIn() {
+  const { signIn } = useAuth();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e) {
+    e.preventDefault();
+    setBusy(true);
+    setErrors({});
+    setFormError(null);
+    try {
+      await signIn(email, password);
+      navigate('/');
+    } catch (err) {
+      setErrors(fieldErrors(err));
+      if (err instanceof ApiError) {
+        setFormError(
+          err.code === 'RATE_LIMITED' && err.retryAfter
+            ? `Too many attempts. Try again in ${err.retryAfter} s.`
+            : err.message,
+        );
+      } else setFormError('Something went wrong');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="si-h">
+      <h1 id="si-h" className="mb-3 font-display text-2xl font-bold">
+        Sign in
+      </h1>
+      <form onSubmit={submit} noValidate>
+        {formError ? (
+          <p role="alert" className="mb-3 text-wicket">
+            {formError}
+          </p>
+        ) : null}
+        <Field id="email" label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
+        <Field id="password" label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
+        <button type="submit" disabled={busy} className="rounded bg-accent px-4 py-2 font-medium text-bg">
+          {busy ? 'Signing in…' : 'Sign in'}
+        </button>
+      </form>
+      <p className="mt-3">
+        No account? <Link to="/signup" className="underline">Sign up</Link>
+      </p>
+    </section>
+  );
+}

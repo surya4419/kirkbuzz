@@ -1,6 +1,25 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./web/index.html', './web/src/**/*.{js,jsx}'],
-  theme: { extend: {} },
+  theme: {
+    extend: {
+      colors: {
+        bg: 'var(--bg)',
+        surface: 'var(--surface)',
+        ink: 'var(--ink)',
+        'ink-muted': 'var(--ink-muted)',
+        accent: 'var(--accent)',
+        four: 'var(--four)',
+        six: 'var(--six)',
+        wicket: 'var(--wicket)',
+        extra: 'var(--extra)',
+        border: 'var(--border)',
+      },
+      fontFamily: {
+        display: ['"Barlow Condensed"', '"Arial Narrow"', 'sans-serif'],
+        sans: ['Figtree', 'system-ui', 'sans-serif'],
+      },
+    },
+  },
   plugins: [],
 };
