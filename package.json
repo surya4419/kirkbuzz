@@ -11,6 +11,7 @@
     "start": "node server/src/index.js",
     "dev:web": "vite --config web/vite.config.js",
     "test": "vitest --run",
+    "test:realtime": "node tests/realtime.mjs",
     "test:e2e": "playwright test tests/e2e"
   },
   "dependencies": {

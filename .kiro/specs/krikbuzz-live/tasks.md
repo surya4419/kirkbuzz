@@ -112,98 +112,98 @@ Every checkpoint means the following, in order:
 - [x] 4. Checkpoint - Phase 1 complete
   - Run the full test suite and show the real console output with pass and fail counts. Check that the live link still serves after the deploy. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 5. Phase 2: Models, simulator, replay and WebSocket
-  - [ ] 5.1 Implement models, indexes and seeding
+- [x] 5. Phase 2: Models, simulator, replay and WebSocket
+  - [x] 5.1 Implement models, indexes and seeding
     - Write `lib/rng.js` and `lib/clock.js` (injectable), the nine Mongoose models (`users`, `matches`, `players`, `balls`, `predictions`, `chats`, `commentary`, `aiUsage`, `pushSubs`) and `models/indexes.js` with every index in the design (ball TTL 604,800 s, chat TTL 86,400 s, unique `(matchId, seq)`, unique `users.email`, unique prediction key, and the other listed indexes). Use `maxPoolSize` 10
     - Write `models/seed.js`: seed only when all nine collections are empty or absent (one `demo` match, two teams, 11 players each, the Admin user with a bcryptjs hash). Abort startup when `ADMIN_EMAIL` or `ADMIN_PASSWORD` is empty or index creation fails
     - Map `E11000` to `DUPLICATE` and leave the existing document unchanged
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 4.10, 3.12_
 
-  - [ ] 5.2 Implement the Ball_Store and Ring_Buffer
+  - [x] 5.2 Implement the Ball_Store and Ring_Buffer
     - Write `store.insertBall`, `store.ballsSince(matchId, since, limit?)` and `store.maxSeq(matchId)` in `models/Ball.js`
     - Write `ws/ringBuffer.js` with capacity 500, `push`, `latestSeq`, `oldestSeq` and `since(n)` (returns `null` when the buffer cannot cover `n + 1`). Fill it from the last 500 stored balls at startup
     - _Requirements: 7.4, 7.11, 7.17, 3.7, 3.8_
 
-  - [ ] 5.3 Write property test for the ring buffer
+  - [x] 5.3 Write property test for the ring buffer
     - **Property 11: Ring buffer keeps the last 500**
     - **Validates: Requirements 7.17**
 
-  - [ ] 5.4 Implement the Match_Queue, sampler and Simulator
+  - [x] 5.4 Implement the Match_Queue, sampler and Simulator
     - Write `sim/matchQueue.js` (per-match promise chain where a rejected task never blocks the chain), `sim/sampler.js` (`sampleOutcome(rng)` with weights dot 33, single 34, two 8, three 1, four 11, six 5, wicket 4.5, extras 3.5) and `sim/roster.js` (Hyderabad Falcons `f1`-`f11` bat first, Coastal Chargers `c1`-`c11` bowl, 4 overs each)
     - Write `sim/simulator.js` with `start`, `stop` and `simulate(matchId, action)` for `ball`, `wicket`, `boundary` and `reset`. Run every delivery through the queue with the pipeline: `applyBall`, persist, ring push, broadcast. Commit engine state and Seq only after the insert succeeds. On insert failure broadcast nothing and keep state and Seq unchanged
     - Resume from `maxSeq + 1` (or 1), rebuild state by folding the current cycle's stored balls, retry every 5 seconds when the store is unreadable, schedule ticks against a target time, start the first tick within 5 seconds, and roll over to a new Cycle in the same tick with a gap of 3 seconds or less. Seq never resets
     - Return `NOT_FOUND` for an unknown match and `VALIDATION` for an unsupported action, with state and Seq unchanged
     - _Requirements: 3.1, 3.2, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.11, 3.12, 3.13, 3.14, 7.4, 7.5_
 
-  - [ ] 5.5 Write property test for persist before broadcast
+  - [x] 5.5 Write property test for persist before broadcast
     - **Property 12: Persist before broadcast**
     - **Validates: Requirements 7.4, 7.5, 3.6**
 
-  - [ ] 5.6 Write property test for Seq continuity
+  - [x] 5.6 Write property test for Seq continuity
     - **Property 15: Seq continuity across cycles and restarts**
     - **Validates: Requirements 3.5, 3.6, 3.7, 3.8**
 
-  - [ ] 5.7 Write property test for ball interval parsing
+  - [x] 5.7 Write property test for ball interval parsing
     - **Property 16: Ball interval parsing**
     - **Validates: Requirements 3.2, 3.3**
 
-  - [ ] 5.8 Implement the hub, replay and presence
+  - [x] 5.8 Implement the hub, replay and presence
     - Write `ws/messages.js` (ball message builder with every required field and `commentarySource` of `library`, `gemini` or `template`), `ws/presence.js` (`someoneWatching()`, new sockets start visible, disconnect removes the entry) and `ws/replay.js` (`normaliseSince(raw, latest)` and `replayPlan`)
     - Write `ws/hub.js`: attach to the HTTP server with `noServer` and accept only the `/ws` upgrade path. Close with 1008 for a missing or unknown `matchId`. Subscribe first, read the backlog from the ring buffer or Mongo, send it ascending, then flush buffered live balls while skipping already sent Seq. Close with 1011 when the backlog fails. Serialise each broadcast once. Terminate sockets with `bufferedAmount` above 1,048,576. Send an application `ping` every 25 seconds. Handle the client `visibility` message and ignore malformed messages. No per-IP cap
     - _Requirements: 7.1, 7.2, 7.3, 7.6, 7.7, 7.8, 7.9, 7.11, 7.12, 7.13, 7.14, 7.15, 7.16, 8.11_
 
-  - [ ] 5.9 Write property test for gapless replay
+  - [x] 5.9 Write property test for gapless replay
     - **Property 9: Gapless replay for any since**
     - **Validates: Requirements 7.11, 7.12, 7.14, 19.7**
     - Use `arbSince(latest)` over 0 to latest + 10 and at least 100 generated cases
 
-  - [ ] 5.10 Write property test for since normalisation
+  - [x] 5.10 Write property test for since normalisation
     - **Property 10: since normalisation**
     - **Validates: Requirements 7.15**
 
-  - [ ] 5.11 Write property test for ball message completeness
+  - [x] 5.11 Write property test for ball message completeness
     - **Property 13: Ball message completeness**
     - **Validates: Requirements 7.2, 12.9**
 
-  - [ ] 5.12 Write property test for presence
+  - [x] 5.12 Write property test for presence
     - **Property 19: Presence**
     - **Validates: Requirements 8.11**
 
-  - [ ] 5.13 Implement the match REST routes
+  - [x] 5.13 Implement the match REST routes
     - Add `routes/matches.js` and `routes/balls.js`: GET `/api/matches`, GET `/api/matches/:id` (`{ match, state, squads }`, 404 for unknown), GET `/api/matches/:id/balls?since=N` (integer 0 to 2,147,483,647, ascending, empty list when none, 400 VALIDATION for a bad value, 404 for an unknown match), with a `validate` middleware using Zod
     - _Requirements: 5.1, 5.2, 5.5, 5.6, 5.7, 5.9, 5.10_
 
-  - [ ] 5.14 Write property test for the balls-since query
+  - [x] 5.14 Write property test for the balls-since query
     - **Property 14: Balls-since query**
     - **Validates: Requirements 5.6, 5.9**
 
-  - [ ] 5.15 Wire the bootstrap
+  - [x] 5.15 Wire the bootstrap
     - Update `index.js` to connect to Mongo, create indexes, seed, create the HTTP server, attach the hub, fill the ring buffer, and start the Simulator. Abort on index or seed failure before accepting requests. The `demo` match starts bowling within 5 seconds
     - _Requirements: 1.1, 3.1, 4.8, 4.10, 7.1_
 
-  - [ ] 5.16 Implement the client store, backoff and WebSocket client
+  - [x] 5.16 Implement the client store, backoff and WebSocket client
     - Write `web/src/store/matchStore.js` (`lastSeq`, `balls`, `ingest`, `merge`, `missing`: discard `seq <= lastSeq`, append `lastSeq + 1`, flag a gap otherwise), `web/src/store/backoff.js` (`backoffDelay(attempt, rand)`: 0.5 s doubling to a 10 s cap, jitter ±20%) and `web/src/api/ws.js`
     - The WS client connects with `since=lastSeq`, fetches `GET /balls?since=lastSeq` on a gap and merges ascending, retries a failed gap fetch with backoff for at most 5 attempts while keeping stored balls unchanged, reconnects with backoff and resets the delay after a successful connection, starts an attempt within 100 ms on `online` and on `visibilitychange` to visible while down, sends `visibility` within 1 second, exposes connection state (connected, reconnecting, disconnected) and shows reconnecting within 1 second and caught-up after the merge
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.10_
 
-  - [ ] 5.17 Write property test for the client store merge
+  - [x] 5.17 Write property test for the client store merge
     - **Property 17: Client store merge**
     - **Validates: Requirements 8.1, 8.3, 8.5**
 
-  - [ ] 5.18 Write property test for reconnect backoff
+  - [x] 5.18 Write property test for reconnect backoff
     - **Property 18: Reconnect backoff**
     - **Validates: Requirements 8.6**
 
-  - [ ] 5.19 Write the 50-client fan-out test
+  - [x] 5.19 Write the 50-client fan-out test
     - Write `tests/realtime.mjs`: connect 50 concurrent `ws` clients, broadcast a sequence of balls, and exit 0 only if every client receives every ball within 1000 ms of publication with consecutive Seq, no gaps and no duplicates. On any late, missing or duplicate ball, print the client identifier and the Seq and exit non-zero
     - _Requirements: 7.10, 19.5, 19.6_
 
-  - [ ] 5.20 Write tests R1-R7
+  - [x] 5.20 Write tests R1-R7
     - Vitest tests with the ID in each name, using real `ws` clients on an ephemeral port and fakes for clock and rng: close code 1008, close 1011 on backlog failure, `terminate()` of a slow socket while others continue, 25-second ping with a fake timer, single serialisation (spy on `JSON.stringify`), simulator weights total 100, cycle rollover, resume from `max(seq) + 1`, unreadable store retry, indexes and seed idempotence, and the balls-since route
     - If the original test sheet defines specific cases for R1-R7, map those cases instead
     - _Requirements: 3.4, 3.5, 3.7, 3.9, 4.2, 4.3, 4.4, 4.8, 5.6, 7.6, 7.7, 7.8, 7.13, 7.16, 19.2_
 
-- [ ] 6. Checkpoint - Phase 2 complete
+- [x] 6. Checkpoint - Phase 2 complete
   - Run the full test suite and `node tests/realtime.mjs`, and show the real console output with pass and fail counts. Check the stream and a reconnect on the live link, and confirm the TTL and unique indexes in Atlas. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 7. Phase 3: Authentication and roles
