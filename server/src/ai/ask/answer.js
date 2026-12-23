@@ -3,23 +3,23 @@
 import { INTENT_NAMES } from './intents.js';
 
 export const INTENT_LABELS = Object.freeze({
-  CURRENT_SCORE: 'current score',
-  RUN_RATE: 'run rate',
-  LAST_WICKET: 'last wicket',
-  TOP_SCORER: 'top scorer',
-  PLAYER_RUNS: 'player runs',
-  PLAYER_WICKETS: 'player wickets',
-  BEST_BOWLER: 'best bowler',
-  BOUNDARY_COUNT: 'boundary count',
-  EXTRAS_TOTAL: 'extras total',
-  LAST_OVER: 'last over',
+  CURRENT_SCORE: 'the current score',
+  RUN_RATE: 'the run rate',
+  LAST_WICKET: 'the last wicket',
+  TOP_SCORER: 'the top scorer',
+  PLAYER_RUNS: "a player's runs",
+  PLAYER_WICKETS: "a player's wickets",
+  BEST_BOWLER: 'the best bowler',
+  BOUNDARY_COUNT: 'boundary counts',
+  EXTRAS_TOTAL: 'extras',
+  LAST_OVER: 'the last over',
 });
 
 const response = (answer, intent, grounded, evidence) => ({ answer, intent, grounded, evidence });
 
 export function refusalUnknown() {
-  const list = INTENT_NAMES.map((n) => `${n} (${INTENT_LABELS[n]})`).join(', ');
-  return response(`Sorry, I can only answer these kinds of questions: ${list}.`, null, false, []);
+  const list = INTENT_NAMES.map((n) => INTENT_LABELS[n]).join(', ');
+  return response(`Sorry, I can only answer questions about: ${list}.`, null, false, []);
 }
 
 export function refusalForecast() {

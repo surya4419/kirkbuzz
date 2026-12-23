@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import StateView from './StateView.jsx';
-import SummaryCard from './SummaryCard.jsx';
 import { MAX_ASK, askCounterText, canAsk, missingEvidence, pickEvidence, sinceForEvidence } from './askHelpers.js';
 
 function ProofView({ matchId, evidence, balls, names }) {
@@ -49,8 +48,8 @@ function ProofView({ matchId, evidence, balls, names }) {
   );
 }
 
-/** Ask tab: question input, answer card, proof view, plus the latest innings summary. */
-export default function AskTab({ matchId, balls = [], names = {}, summary = null }) {
+/** Ask tab: question input, answer card and proof view. */
+export default function AskTab({ matchId, balls = [], names = {} }) {
   const { user, token } = useAuth();
   const signedIn = Boolean(token && user);
   const [text, setText] = useState('');
@@ -85,7 +84,6 @@ export default function AskTab({ matchId, balls = [], names = {}, summary = null
   return (
     <div>
       <h2 className="mb-2 font-display text-xl font-bold">Ask the match</h2>
-      <SummaryCard summary={summary} />
       {!signedIn ? (
         <p>
           <Link to="/signin" className="underline">

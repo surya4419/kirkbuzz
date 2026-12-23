@@ -420,7 +420,7 @@ Supported Intents (a closed Zod discriminated union; each one has a query and a 
 
 `playerId` is resolved from the question against the squads by the matcher (name lookup), never taken from Gemini free text. Gemini's classification prompt returns only `{ intent, params }` JSON. Anything else fails Zod and leads to a refusal. Gemini output is never placed in the answer (Req 13.9).
 
-Evidence rules: `evidence` is sorted ascending, unique, and capped at 50 entries. Questions that ask for forecasts or outside data get the "only data from the current match is supported" refusal. Unknown questions get a refusal that lists every Intent name. If no ball exists the answer says there is no match data yet, with `grounded: false`. When Gemini fails, times out or the budget is exhausted, the matcher result alone decides. The cache stores the exact response object, so a repeat for the same match state is byte-identical and makes no Gemini call.
+Evidence rules: `evidence` is sorted ascending, unique, and capped at 50 entries. Questions that ask for forecasts or outside data get the "only data from the current match is supported" refusal. Unknown questions get a refusal that lists every Intent by a readable label (for example "the current score, the run rate, a player's runs"), not by its identifier, with one label per Intent. If no ball exists the answer says there is no match data yet, with `grounded: false`. When Gemini fails, times out or the budget is exhausted, the matcher result alone decides. The cache stores the exact response object, so a repeat for the same match state is byte-identical and makes no Gemini call.
 
 ### Push_Service (`services/push.js`)
 
@@ -456,8 +456,8 @@ All bodies are JSON. Errors always use the Error_Envelope `{ "error": { "code": 
 | POST `/api/matches/:id/predictions` | fan | `{ innings, over, bucket }` | `201 { prediction: { over, bucket } }` |
 | GET `/api/matches/:id/leaderboard?scope=all|match` | none | none | `200 { entries: [{ rank, userId, displayName, points }] }` (max 100) |
 | GET `/api/matches/:id/chat` | none | none | `200 { messages }` most recent 50, ascending |
-| POST `/api/matches/:id/chat` | fan | `{ text }` 1 to 200 chars | `201 { message }` |
-| POST `/api/matches/:id/ask` | fan | `{ question }` 1 to 300 chars | `200 { answer, grounded, evidence }` |
+| POST `/api/matches/:id/chat` | fan or admin | `{ text }` 1 to 200 chars | `201 { message }` |
+| POST `/api/matches/:id/ask` | fan or admin | `{ question }` 1 to 300 chars | `200 { answer, grounded, evidence }` |
 | POST `/api/matches/:id/simulate` | admin | `{ action }` | `200 { ok: true, seq }` |
 | POST `/api/push/subscribe` (Phase 9) | fan | `{ endpoint, keys }` | `201 { ok: true }` |
 
@@ -471,7 +471,7 @@ Middleware order for admin routes: `requireAuth`, then `requireRole('admin')`. A
 |---|---|---|
 | VALIDATION | 400 | Zod failure, bad `since`, bad bucket, bad question or chat length, unsupported simulate action |
 | UNAUTHORIZED | 401 | Missing, malformed, tampered or expired token, wrong credentials, guest on a protected route |
-| FORBIDDEN | 403 | Fan on an admin route |
+| FORBIDDEN | 403 | Fan on an admin route, or Admin on the fan-only predictions route |
 | NOT_FOUND | 404 | Unknown match, unknown `/api` route |
 | EMAIL_TAKEN | 409 | Signup with an existing email (case-insensitive) |
 | LOCKED | 409 | Prediction for a current, locked, past or far-future over |
@@ -635,6 +635,7 @@ Tab behaviour:
 - **Scorecard**: batters, bowlers, extras, fall of wickets, run progression chart (when graph views are enabled).
 - **Predict**: three bucket buttons, countdown-free status text ("Open for over 7", "Locked"), the user's current prediction, a leaderboard with All-time and This match toggle.
 - **Chat**: plain-text list (React text nodes only, no `dangerouslySetInnerHTML`), input with a 200-character counter.
+- **Live**: the latest innings summary card appears at the top of the Live tab, and only there. The Ask tab does not show it.
 - **Ask**: input with 300-character limit, optional voice button where `SpeechRecognition` exists, answer card with a "See the balls" control that opens a proof view listing exactly the Evidence_List balls in that order.
 
 ### Eight states
@@ -1055,3 +1056,7 @@ Each phase starts with a written plan and waits for approval before code (Req 20
 | 10 | README (assumptions, limits, reconnect, AI safety, 100k analysis), secrets scan, final run on the live link | Docs, delivery | 19, 20 | Full suite |
 
 Delivery constraints carried from Requirement 20: the repository is created after 21 December 2026 and submitted by 11:59 PM IST on 27 December 2026, the live link stays up until 23:59 IST on 31 January 2027, no secrets are committed, and `.env.example` is the only committed environment file. New libraries beyond the stack (`web-push`, `fast-check`, a Redis client, `axe-core`) are requested from the user before use.
+
+### Role access note
+
+Chat and Ask accept both `fan` and `admin` tokens (`requireRole('fan', 'admin')`). Predictions stay fan-only: the Admin controls the simulator, so an Admin prediction could influence scoring fairness. The web client shows the Chat and Ask forms to Admins and shows a short note instead of the bucket buttons on the Predict tab.

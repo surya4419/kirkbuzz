@@ -101,6 +101,7 @@ function Leaderboard({ matchId, message, userId }) {
 export default function PredictTab({ matchId, windowMsg, leaderboardMsg }) {
   const { user, token } = useAuth();
   const signedIn = Boolean(token && user);
+  const isAdmin = signedIn && user.role === 'admin';
   const [window, setWindow] = useState(null);
   const [prediction, setPrediction] = useState(null);
   const [locked, setLocked] = useState(false);
@@ -123,7 +124,7 @@ export default function PredictTab({ matchId, windowMsg, leaderboardMsg }) {
 
   // Initial window and own prediction.
   useEffect(() => {
-    if (!signedIn) {
+    if (!signedIn || isAdmin) {
       setLoaded(true);
       return undefined;
     }
@@ -141,7 +142,7 @@ export default function PredictTab({ matchId, windowMsg, leaderboardMsg }) {
         setLoaded(true);
       });
     return () => ctl.abort();
-  }, [matchId, signedIn, applyWindow]);
+  }, [matchId, signedIn, isAdmin, applyWindow]);
 
   // A new window announced over the WebSocket.
   useEffect(() => {
@@ -185,6 +186,10 @@ export default function PredictTab({ matchId, windowMsg, leaderboardMsg }) {
             Sign in
           </Link>{' '}
           to predict how many runs the next over will bring.
+        </p>
+      ) : isAdmin ? (
+        <p data-testid="predict-admin-note" className="mb-2">
+          Admins control the simulator, so predictions are for fans only.
         </p>
       ) : !loaded ? (
         <StateView kind="loading" heading="Loading prediction window…" />

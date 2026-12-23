@@ -280,7 +280,7 @@ describe('Property 31: Ask validation, grounding and evidence', () => {
         expect(source.calls.n).toBe(0);
         expect(res.grounded).toBe(false);
         expect(res.evidence).toEqual([]);
-        expect(res.answer).toMatch(/^Sorry, I can only answer these kinds of questions/);
+        expect(res.answer).toMatch(/^Sorry, I can only answer questions about: /);
         expect(res.answer).not.toContain(MARKER);
       }),
       { numRuns: 100 },

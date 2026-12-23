@@ -32,6 +32,7 @@ function setup(initialState) {
   const users = new Map([
     ['fan1', { id: 'fan1', role: 'fan' }],
     ['fan2', { id: 'fan2', role: 'fan' }],
+    ['admin1', { id: 'admin1', role: 'admin' }],
   ]);
   const rows = [];
   const totals = new Map();
@@ -163,6 +164,16 @@ describe('P4 DUPLICATE', () => {
     await post({ innings: 1, over: 2, bucket: '0-5' });
     expect((await post({ innings: 1, over: 2, bucket: '0-5' }, tokenFor('fan2'))).status).toBe(201);
     expect(rows).toHaveLength(2);
+  });
+});
+
+describe('P5 Admin is fan-only 403', () => {
+  it('P5 an Admin token is 403 FORBIDDEN and stores nothing', async () => {
+    const { post, rows } = setup(liveState(2, false));
+    const res = await post({ innings: 1, over: 2, bucket: '0-5' }, tokenFor('admin1'));
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+    expect(rows).toHaveLength(0);
   });
 });
 

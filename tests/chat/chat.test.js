@@ -28,6 +28,7 @@ function setup({ gemini = fakeGemini(), abuseTimeoutMs, seed = [] } = {}) {
   const users = new Map([
     ['fan1', { id: 'fan1', role: 'fan', displayName: 'Asha' }],
     ['fan2', { id: 'fan2', role: 'fan', displayName: 'Ravi' }],
+    ['admin1', { id: 'admin1', role: 'admin', displayName: 'Boss' }],
   ]);
   const rows = [...seed];
   const chats = {
@@ -129,6 +130,15 @@ describe('C3 rate limit and Guest', () => {
     expect(rows).toHaveLength(0);
     expect(broadcasts).toHaveLength(0);
     expect(gemini.calls).toHaveLength(0);
+  });
+});
+
+describe('C3 Admin may chat', () => {
+  it('C3 an Admin token gets 201 and the message is stored', async () => {
+    const { post, rows } = setup();
+    const res = await post('hello from the admin', tokenFor('admin1'));
+    expect(res.status).toBe(201);
+    expect(rows).toHaveLength(1);
   });
 });
 

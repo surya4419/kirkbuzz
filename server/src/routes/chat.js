@@ -33,7 +33,7 @@ export function chatRouter({ chat, users, secret, isKnownMatch = () => true }) {
   router.post(
     '/matches/:id/chat',
     requireAuth,
-    requireRole('fan'),
+    requireRole('fan', 'admin'),
     validate(chatBodySchema),
     known,
     async (req, res, next) => {

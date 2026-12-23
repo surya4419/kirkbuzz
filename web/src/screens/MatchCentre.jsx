@@ -149,8 +149,9 @@ export default function MatchCentre() {
     scorecard: <ScorecardTab state={data?.state} balls={balls} names={names} />,
     predict: <PredictTab matchId={id} windowMsg={windowMsg} leaderboardMsg={leaderboardMsg} />,
     chat: <ChatTab matchId={id} messages={chatMsgs} onMessages={addChat} />,
-    ask: <AskTab matchId={id} balls={balls} names={names} summary={summary} />,
+    ask: <AskTab matchId={id} balls={balls} names={names} />,
   };
+
 
   return (
     <section aria-labelledby="mc-h">

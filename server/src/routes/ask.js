@@ -34,7 +34,7 @@ export function askRouter({ ask, users, secret, isKnownMatch = () => true }) {
   router.post(
     '/matches/:id/ask',
     requireAuth,
-    requireRole('fan'),
+    requireRole('fan', 'admin'),
     validate(askBodySchema),
     known,
     async (req, res, next) => {

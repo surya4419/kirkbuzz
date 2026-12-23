@@ -35,6 +35,7 @@ import { createAskService } from '../../server/src/services/ask.js';
 import { createLru } from '../../server/src/lib/lru.js';
 import { createSlidingLimiter } from '../../server/src/lib/limiter.js';
 import { INTENT_NAMES } from '../../server/src/ai/ask/intents.js';
+import { INTENT_LABELS } from '../../server/src/ai/ask/answer.js';
 import { createGeminiClient } from '../../server/src/ai/geminiClient.js';
 import { createBudget } from '../../server/src/ai/budget.js';
 import {
@@ -48,6 +49,7 @@ import {
 const MATCH = 'm1';
 const SECRET = 'test-secret-phase7c';
 const token = jwt.sign({ sub: 'fan1' }, SECRET, { algorithm: 'HS256', expiresIn: '1h' });
+const adminToken = jwt.sign({ sub: 'admin1' }, SECRET, { algorithm: 'HS256', expiresIn: '1h' });
 
 const ROWS = [
   { matchId: MATCH, cycle: 1, seq: 1, innings: 1, over: 0, ball: 1, legal: true, runs: 4, batter: 'p1', bowler: 'p9', score: { runs: 4, wickets: 0, overs: '0.1', runRate: 24 } },
@@ -103,7 +105,7 @@ function setup({ rows = ROWS, gemini, limit = 1000, timeoutMs } = {}) {
     apiRouters: [
       askRouter({
         ask: svc,
-        users: { findById: async (id) => (id === 'fan1' ? { id, role: 'fan' } : null) },
+        users: { findById: async (id) => (id === 'fan1' ? { id, role: 'fan' } : id === 'admin1' ? { id, role: 'admin' } : null) },
         secret: SECRET,
         isKnownMatch: (id) => id === MATCH,
       }),
@@ -141,13 +143,20 @@ describe('I7 ask pipeline', () => {
     expect(counts.gemini).toBe(0);
   });
 
-  it('I7b the refusal for an unmatched question lists every Intent by name, ungrounded, no evidence', async () => {
+  it('I7b the refusal for an unmatched question lists every Intent by its readable label, ungrounded, no evidence', async () => {
     const { svc, counts } = setup();
     const res = await ask(svc, 'tell me a story');
-    for (const name of INTENT_NAMES) expect(res.answer).toContain(name);
+    for (const name of INTENT_NAMES) expect(res.answer).toContain(INTENT_LABELS[name]);
     expect(res.grounded).toBe(false);
     expect(res.evidence).toEqual([]);
     expect(counts.find).toBe(0);
+  });
+
+  it('I7 an Admin token may ask and gets 200 with an answer', async () => {
+    const { post } = setup();
+    const res = await post('what is the current score').set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(typeof res.body.answer).toBe('string');
   });
 
   it('I7c a forecast question is refused as outside current-match data, with no Gemini call or query', async () => {
@@ -216,7 +225,7 @@ describe('I9 ask Gemini failure falls back to the matcher result', () => {
   const expectMatcherRefusal = (res, counts) => {
     expect(res.grounded).toBe(false);
     expect(res.evidence).toEqual([]);
-    for (const name of INTENT_NAMES) expect(res.answer).toContain(name);
+    for (const name of INTENT_NAMES) expect(res.answer).toContain(INTENT_LABELS[name]);
     expect(counts.find).toBe(0);
   };
 
