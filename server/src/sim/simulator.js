@@ -286,6 +286,7 @@ export function createSimulator({
     start() {
       if (!stopped) return Promise.resolve();
       stopped = false;
+      entries.clear(); // reload from the store: another instance may have advanced it (takeover continues at maxSeq + 1)
       return init();
     },
     stop() {

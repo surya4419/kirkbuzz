@@ -488,58 +488,58 @@ Every checkpoint means the following, in order:
 - [x] 22. Checkpoint - Phase 8 complete
   - Run the full test suite including all Playwright tests and show the real console output with pass and fail counts. Check keyboard use, reduced motion and both themes on the live link. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 23. Phase 9: PWA, push and extras
-  - [ ] 23.1 Add the manifest, Service_Worker and cache policy
+- [x] 23. Phase 9: PWA, push and extras
+  - [x] 23.1 Add the manifest, Service_Worker and cache policy
     - Add `manifest.webmanifest`, icons and `sw.js` registered from `main.jsx`. Precache the app shell and cache `GET /api/matches/:id` scorecards at runtime, keeping at most 10 matches and evicting the least recently viewed. Put the eviction logic in a pure helper so it can be tested
     - _Requirements: 17.1, 17.2_
 
-  - [ ] 23.2 Build the offline indicator and status page
+  - [x] 23.2 Build the offline indicator and status page
     - Show an "Offline, last updated HH:MM" indicator while offline with a cached scorecard and "No offline scorecard available" without one. Add the status page showing the connection state (connected, reconnecting, disconnected) and `lastSeq`, updating within 1 second of a change
     - _Requirements: 17.3, 17.4, 17.12_
 
-  - [ ] 23.3 Implement web push
+  - [x] 23.3 Implement web push
     - Ask the user for approval before adding `web-push` (Req 20.4). Then write `services/push.js` with `saveSubscription` (upsert by endpoint) and `notifyWicket(ball)` that sends to every subscription in parallel with a 4-second per-send timeout, deletes a subscription on 404 or 410 and continues, and runs outside the queue's critical path
     - Add POST `/api/push/subscribe` (fan only, stored within 2 seconds), the notification toggle on the profile screen, and the denied and failed-store messages that create no `pushSubs` entry. Keep the VAPID keys in environment variables only
     - _Requirements: 17.5, 17.6, 17.7, 17.8_
 
-  - [ ] 23.4 Add voice input to the Ask tab
+  - [x] 23.4 Add voice input to the Ask tab
     - Show the voice button only where `SpeechRecognition` exists. On a failure or a denied microphone permission, show the cause and keep the text input with its content unchanged
     - _Requirements: 17.9, 17.10_
 
-  - [ ] 23.5 Add the run progression chart
+  - [x] 23.5 Add the run progression chart
     - Build a pure series function (cumulative runs per completed over for the selected innings) and the chart on the Scorecard tab with a data-table alternative for screen readers
     - _Requirements: 17.11_
 
-  - [ ] 23.6 Implement the Redis bridge and simulator lock
+  - [x] 23.6 Implement the Redis bridge and simulator lock
     - Ask the user for approval of a Redis client library before adding it (Req 20.4). Then write `ws/redisBridge.js` (`publish`, `onMessage`, lock `acquire`, `renew`, `release` with key `krikbuzz:sim-lock`, 30-second expiry renewed every 10 seconds, standby poll every 10 seconds) and publish the serialised ball to the `krikbuzz:events` channel only after persist, with every instance (publisher included) broadcasting from the subscription so each client gets it once
     - On takeover, continue from `maxSeq + 1`. On Redis loss log an error, keep local clients and retry every 5 seconds. Without `REDIS_URL` never load the Redis module and broadcast in-process
     - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6_
 
-  - [ ] 23.7 Write property test for the offline cache
+  - [x] 23.7 Write property test for the offline cache
     - **Property 39: Offline scorecard cache keeps the 10 most recently viewed**
     - **Validates: Requirements 17.2**
 
-  - [ ] 23.8 Write property test for push subscription upsert
+  - [x] 23.8 Write property test for push subscription upsert
     - **Property 40: Push subscription upsert**
     - **Validates: Requirements 17.5**
 
-  - [ ] 23.9 Write push unit tests
+  - [x] 23.9 Write push unit tests
     - Use a mocked `web-push`: send to all subscriptions, a 410 response deletes that subscription and sending continues, the 4-second per-send timeout, and the subscribe route (fan only, upsert by endpoint)
     - _Requirements: 17.5, 17.7, 17.8_
 
-  - [ ] 23.10 Write property test for the run progression series
+  - [x] 23.10 Write property test for the run progression series
     - **Property 41: Run progression series**
     - **Validates: Requirements 17.11**
 
-  - [ ] 23.11 Write Redis integration tests
+  - [x] 23.11 Write Redis integration tests
     - An integration suite that runs only when `REDIS_URL` is set: publish and receive exactly once on two hub instances, single lock holder, takeover within 45 seconds of the last renewal with no skipped or repeated ball, and recovery after a Redis outage
     - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6_
 
-  - [ ] 23.12 Write Playwright tests for PWA behaviour
+  - [x] 23.12 Write Playwright tests for PWA behaviour
     - Cover the manifest and Service_Worker registration, the offline indicator with a cached scorecard, the no-offline-scorecard message, the status page updates, and voice input availability and failure handling
     - _Requirements: 17.1, 17.3, 17.4, 17.10, 17.12, 19.4_
 
-- [ ] 24. Checkpoint - Phase 9 complete
+- [x] 24. Checkpoint - Phase 9 complete
   - Run the full test suite (and the Redis integration suite when `REDIS_URL` is set) and show the real console output with pass and fail counts. On the live link, install the PWA, go offline, and receive a wicket push on a real device. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 25. Phase 10: README and final check

@@ -25,7 +25,21 @@ export function createApp({ webDist = DEFAULT_WEB_DIST, apiRouters = [], ...deps
   api.use(notFoundApi);
   app.use('/api', api);
 
-  app.use(express.static(webDist, { index: false }));
+  app.use(
+    express.static(webDist, {
+      index: false,
+      setHeaders(res, filePath) {
+        const base = path.basename(filePath);
+        if (base === 'sw.js' || base === 'offline-cache-policy.js') {
+          res.setHeader('Cache-Control', 'no-cache');
+          if (base === 'sw.js') res.setHeader('Service-Worker-Allowed', '/');
+        } else if (base === 'manifest.webmanifest') {
+          res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+      },
+    }),
+  );
   // Any other GET without a static match is the SPA entry point.
   app.get('*', (req, res, next) => {
     res.sendFile(path.join(webDist, 'index.html'), (err) => {

@@ -9,6 +9,7 @@ const SignIn = lazy(() => import('./screens/SignIn.jsx'));
 const SignUp = lazy(() => import('./screens/SignUp.jsx'));
 const Profile = lazy(() => import('./screens/Profile.jsx'));
 const Admin = lazy(() => import('./screens/Admin.jsx'));
+const Status = lazy(() => import('./screens/Status.jsx'));
 
 const lazyEl = (el) => <Suspense fallback={<StateView kind="loading" />}>{el}</Suspense>;
 
@@ -19,6 +20,7 @@ const routes = [
   { path: '/signup', element: lazyEl(<SignUp />) },
   { path: '/profile', element: lazyEl(<Profile />) },
   { path: '/admin', element: lazyEl(<Admin />) },
+  { path: '/status', element: lazyEl(<Status />) },
   { path: '*', element: <NotFound /> },
 ];
 

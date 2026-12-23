@@ -20,7 +20,7 @@ export function configureClient({ getToken, unauthorized }) {
 }
 
 /** fetch wrapper: JSON in, JSON out, errors parsed from `{ error: { code, message, fields? } }`. */
-export async function api(path, { method = 'GET', body, headers = {}, signal } = {}) {
+export async function api(path, { method = 'GET', body, headers = {}, signal, meta } = {}) {
   const h = { Accept: 'application/json', ...headers };
   const token = tokenGetter();
   if (token) h.Authorization = `Bearer ${token}`;
@@ -37,6 +37,12 @@ export async function api(path, { method = 'GET', body, headers = {}, signal } =
   } catch (err) {
     if (err?.name === 'AbortError') throw err;
     throw new ApiError({ status: 0, code: 'NETWORK', message: 'Network error. Check your connection.' });
+  }
+
+  // Set by the Service_Worker when it answers from the offline cache (epoch ms), else null.
+  if (meta) {
+    const at = Number(res.headers.get('X-Krikbuzz-Cached-At'));
+    meta.cachedAt = Number.isFinite(at) && at > 0 ? at : null;
   }
 
   let data = null;

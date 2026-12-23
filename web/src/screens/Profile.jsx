@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import StateView from '../components/StateView.jsx';
 import ThemeToggle from '../components/ThemeToggle.jsx';
+import PushToggle from '../components/PushToggle.jsx';
 
 export default function Profile() {
   const { user, signOut } = useAuth();
@@ -34,6 +35,9 @@ export default function Profile() {
       </dl>
       <div className="mb-4">
         <ThemeToggle name="theme-profile" />
+      </div>
+      <div className="mb-4">
+        <PushToggle role={user.role} />
       </div>
       <button
         type="button"

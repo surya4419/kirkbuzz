@@ -1,6 +1,81 @@
 import StateView from './StateView.jsx';
 import { batterRows, bowlerRows, dismissalText, fallOfWickets } from '../screens/matchCentreHelpers.js';
 
+import { useState } from 'react';
+import { runProgression } from '../lib/runProgression.js';
+
+const W = 320;
+const H = 180;
+const PAD = { l: 36, r: 12, t: 12, b: 32 };
+
+function ProgressionChart({ balls, state }) {
+  const list = Array.isArray(balls) ? balls : [];
+  const cycle = state?.cycle ?? list[list.length - 1]?.cycle ?? null;
+  const inningsList = [...new Set(list.filter((b) => cycle == null || (b.cycle ?? null) === cycle).map((b) => b.innings))].sort();
+  const [picked, setPicked] = useState(null);
+  const innings = inningsList.includes(picked) ? picked : state?.innings ?? inningsList[0] ?? 1;
+  const series = runProgression(list, { cycle, innings });
+  const maxOver = Math.max(1, ...series.map((p) => p.over));
+  const maxRuns = Math.max(1, ...series.map((p) => p.runs));
+  const x = (o) => PAD.l + ((o - 1) / Math.max(1, maxOver - 1)) * (W - PAD.l - PAD.r);
+  const y = (r) => H - PAD.b - (r / maxRuns) * (H - PAD.t - PAD.b);
+  const pts = series.map((p) => `${series.length === 1 ? (PAD.l + W - PAD.r) / 2 : x(p.over)},${y(p.runs)}`).join(' ');
+  const last = series[series.length - 1];
+  const summary = last
+    ? `Run progression, innings ${innings}: ${last.runs} runs after ${last.over} completed overs.`
+    : `Run progression, innings ${innings}: no completed overs yet.`;
+
+  return (
+    <section aria-labelledby="sc-prog" data-testid="run-progression">
+      <h2 id="sc-prog" className="font-display text-lg font-bold">Run progression</h2>
+      {inningsList.length > 1 && (
+        <div className="my-1 flex gap-2" role="group" aria-label="Innings">
+          {inningsList.map((i) => (
+            <button
+              key={i}
+              type="button"
+              aria-pressed={i === innings}
+              onClick={() => setPicked(i)}
+              className={`min-h-[44px] rounded border border-border px-3 font-bold ${i === innings ? 'bg-accent text-bg' : 'bg-surface text-ink'}`}
+            >
+              Innings {i}
+            </button>
+          ))}
+        </div>
+      )}
+      {series.length === 0 ? (
+        <p className="text-ink-muted">No completed overs yet.</p>
+      ) : (
+        <>
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary} className="h-auto w-full max-w-md text-ink">
+            <line x1={PAD.l} y1={H - PAD.b} x2={W - PAD.r} y2={H - PAD.b} stroke="var(--border)" />
+            <line x1={PAD.l} y1={PAD.t} x2={PAD.l} y2={H - PAD.b} stroke="var(--border)" />
+            <polyline points={pts} fill="none" stroke="var(--accent)" strokeWidth="2" />
+            {series.map((p) => (
+              <circle key={p.over} cx={series.length === 1 ? (PAD.l + W - PAD.r) / 2 : x(p.over)} cy={y(p.runs)} r="2.5" fill="var(--accent)" />
+            ))}
+            <text x={PAD.l - 4} y={y(0) + 4} textAnchor="end" fontSize="10" fill="currentColor">0</text>
+            <text x={PAD.l - 4} y={PAD.t + 4} textAnchor="end" fontSize="10" fill="currentColor">{maxRuns}</text>
+            <text x={PAD.l} y={H - PAD.b + 14} textAnchor="middle" fontSize="10" fill="currentColor">1</text>
+            <text x={W - PAD.r} y={H - PAD.b + 14} textAnchor="end" fontSize="10" fill="currentColor">{maxOver}</text>
+            <text x={(PAD.l + W - PAD.r) / 2} y={H - 4} textAnchor="middle" fontSize="11" fill="currentColor">Over</text>
+            <text x={10} y={H / 2} textAnchor="middle" fontSize="11" fill="currentColor" transform={`rotate(-90 10 ${H / 2})`}>Runs</text>
+          </svg>
+          <table className="sr-only">
+            <caption>Cumulative runs by completed over, innings {innings}</caption>
+            <thead><tr><th scope="col">Over</th><th scope="col">Cumulative runs</th></tr></thead>
+            <tbody>
+              {series.map((p) => (
+                <tr key={p.over}><td>{p.over}</td><td>{p.runs}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </section>
+  );
+}
+
 const th = 'px-2 py-1 text-left font-bold';
 const td = 'px-2 py-1 font-score';
 
@@ -81,6 +156,7 @@ export default function ScorecardTab({ state, balls, names = {} }) {
           </ol>
         )}
       </section>
+      <ProgressionChart balls={balls} state={state} />
     </div>
   );
 }

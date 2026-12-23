@@ -115,6 +115,18 @@
     "19.5 Write property test for ask validation, grounding and evidence": {
       "status": "passed",
       "lastRunTimestamp": 1798003920040
+    },
+    "23.7 Write property test for the offline cache": {
+      "status": "passed",
+      "lastRunTimestamp": 1798020466353
+    },
+    "23.8 Write property test for push subscription upsert": {
+      "status": "passed",
+      "lastRunTimestamp": 1798021283293
+    },
+    "23.10 Write property test for the run progression series": {
+      "status": "passed",
+      "lastRunTimestamp": 1798021628069
     }
   },
   "executionHistory": {
@@ -1983,6 +1995,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797935001767
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798019934591
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798020249591
       }
     ],
     "23.2 Build the offline indicator and status page": [
@@ -1990,6 +2012,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797935001935
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798020257777
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798020819354
       }
     ],
     "23.3 Implement web push": [
@@ -1997,6 +2029,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797935002187
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798020258791
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798020820294
       }
     ],
     "23.4 Add voice input to the Ask tab": [
@@ -2004,6 +2046,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797935002426
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798020827076
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798021561540
       }
     ],
     "23.5 Add the run progression chart": [
@@ -2011,6 +2063,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797935002609
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798020828087
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798021562889
       }
     ],
     "23.6 Implement the Redis bridge and simulator lock": [
@@ -2018,6 +2080,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797935002874
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798020828704
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798021564004
       }
     ],
     "23.7 Write property test for the offline cache": [
@@ -2025,6 +2097,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797935003102
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798020259563
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798020821171
       }
     ],
     "23.8 Write property test for push subscription upsert": [
@@ -2032,6 +2114,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797935003378
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798020830062
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798021565479
       }
     ],
     "23.9 Write push unit tests": [
@@ -2039,6 +2131,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797935003603
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798020830535
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798021566307
       }
     ],
     "23.10 Write property test for the run progression series": [
@@ -2046,6 +2148,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797935003805
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798021574163
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798023363574
       }
     ],
     "23.11 Write Redis integration tests": [
@@ -2053,6 +2165,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797935004020
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798021575318
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798023364881
       }
     ],
     "23.12 Write Playwright tests for PWA behaviour": [
@@ -2060,6 +2182,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797935004388
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798021572588
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798023365371
       }
     ],
     "24. Checkpoint - Phase 9 complete": [
@@ -2067,6 +2199,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797935004541
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798023371981
+      },
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798042934048
       }
     ],
     "25.1 Write the README": [
@@ -2172,6 +2314,13 @@
         "executionId": "c09cb7fb-386e-4487-ab6c-682e7ab59c6d",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1798018244187
+      }
+    ],
+    "23. Phase 9: PWA, push and extras": [
+      {
+        "executionId": "a5e14648-0619-4761-9f58-b06edfe9079a",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798023365773
       }
     ]
   }

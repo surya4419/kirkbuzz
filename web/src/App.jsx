@@ -88,6 +88,11 @@ function Shell() {
       </main>
       <footer className="border-t border-border p-3 text-ink-muted">
         <p>Krikbuzz Live. Simulated cricket, not real matches.</p>
+        <p className="mt-2">
+          <Link to="/status" className="inline-block min-h-[44px] min-w-[44px] py-2 underline">
+            Status
+          </Link>
+        </p>
         {user ? null : (
           <div className="mt-2">
             <ThemeToggle name="theme-footer" />

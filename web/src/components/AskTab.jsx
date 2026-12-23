@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { isVoiceSupported, startRecognition, voiceErrorMessage } from '../lib/voice.js';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { useAuth } from '../auth/AuthContext.jsx';
@@ -58,6 +59,30 @@ export default function AskTab({ matchId, balls = [], names = {} }) {
   const [rateLimit, setRateLimit] = useState(null);
   const [result, setResult] = useState(null);
   const [proof, setProof] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [voiceError, setVoiceError] = useState(null);
+  const recRef = useRef(null);
+  const voiceOk = isVoiceSupported();
+
+  useEffect(() => () => recRef.current?.stop(), []);
+
+  const toggleVoice = () => {
+    if (listening) {
+      recRef.current?.stop();
+      return;
+    }
+    setVoiceError(null);
+    setListening(true);
+    recRef.current = startRecognition({
+      onResult: (t) => setText(t.slice(0, MAX_ASK)),
+      onError: (code) => setVoiceError(voiceErrorMessage(code)),
+      onEnd: () => {
+        setListening(false);
+        recRef.current = null;
+      },
+    });
+    if (!recRef.current) setListening(false);
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -105,10 +130,24 @@ export default function AskTab({ matchId, balls = [], names = {} }) {
               maxLength={MAX_ASK}
               onChange={(e) => setText(e.target.value)}
               autoComplete="off"
-              aria-describedby={error ? 'ask-count ask-error' : 'ask-count'}
+              aria-describedby={['ask-count', error ? 'ask-error' : null, voiceError ? 'ask-voice-error' : null]
+                .filter(Boolean)
+                .join(' ')}
               aria-invalid={error ? 'true' : undefined}
               className="min-h-[44px] flex-1 rounded border-2 border-border bg-bg px-2"
             />
+            {voiceOk ? (
+              <button
+                type="button"
+                onClick={toggleVoice}
+                aria-pressed={listening}
+                aria-label={listening ? 'Listening...' : 'Ask by voice'}
+                data-testid="voice-button"
+                className="min-h-[44px] min-w-[44px] rounded border-2 border-accent px-3 font-bold"
+              >
+                {listening ? 'Listening...' : '🎤'}
+              </button>
+            ) : null}
             <button
               type="submit"
               disabled={sending || !canAsk(text)}
@@ -120,6 +159,11 @@ export default function AskTab({ matchId, balls = [], names = {} }) {
           <p id="ask-count" data-testid="ask-count" className="text-sm text-ink-muted">
             {askCounterText(text)}
           </p>
+          {voiceError ? (
+            <p id="ask-voice-error" role="alert" data-testid="voice-error" className="mt-2">
+              {voiceError}
+            </p>
+          ) : null}
           {error ? (
             <div id="ask-error" className="mt-2">
               <StateView kind="error" heading="Could not get an answer">

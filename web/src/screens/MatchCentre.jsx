@@ -14,6 +14,7 @@ import StateView from '../components/StateView.jsx';
 import { connectionKind } from '../components/stateKind.js';
 import Tabs from '../components/Tabs.jsx';
 import { isLiveBall, playerNames } from './matchCentreHelpers.js';
+import { isOffline, offlineMessage } from './offlineHelpers.js';
 
 // Live is the default tab and stays eager. The other tabs load on first open.
 const ScorecardTab = lazy(() => import('../components/ScorecardTab.jsx'));
@@ -49,6 +50,9 @@ export default function MatchCentre() {
   const addChat = useCallback((list) => setChatMsgs((cur) => mergeChat(cur, list)), []);
 
   const [summary, setSummary] = useState(null);
+  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
+  const [cachedAt, setCachedAt] = useState(null);
+  const [fetchedAt, setFetchedAt] = useState(null);
 
   useEffect(() => {
     setWindowMsg(null);
@@ -67,10 +71,13 @@ export default function MatchCentre() {
 
   useEffect(() => {
     const ctl = new AbortController();
+    const meta = {};
     setStatus('loading');
-    api(`/matches/${encodeURIComponent(id)}`, { signal: ctl.signal })
+    api(`/matches/${encodeURIComponent(id)}`, { signal: ctl.signal, meta })
       .then((d) => {
         setData(d);
+        setCachedAt(meta.cachedAt ?? null);
+        setFetchedAt(Date.now());
         setStatus('ready');
       })
       .catch((e) => {
@@ -80,6 +87,21 @@ export default function MatchCentre() {
       });
     return () => ctl.abort();
   }, [id, attempt]);
+
+  // Browser connectivity. Coming back online refetches the scorecard.
+  useEffect(() => {
+    const up = () => {
+      setOnline(true);
+      setAttempt((n) => n + 1);
+    };
+    const down = () => setOnline(false);
+    window.addEventListener('online', up);
+    window.addEventListener('offline', down);
+    return () => {
+      window.removeEventListener('online', up);
+      window.removeEventListener('offline', down);
+    };
+  }, []);
 
   // Live stream: store + ws client.
   useEffect(() => {
@@ -133,6 +155,15 @@ export default function MatchCentre() {
   const names = useMemo(() => playerNames(data?.squads), [data?.squads]);
 
   if (status === 'loading') return <StateView kind="loading" />;
+  if (status === 'error' && isOffline({ onLine: online, networkError: error?.status === 0 })) {
+    return (
+      <StateView kind="empty" heading={offlineMessage({ offline: true, hasScorecard: false, lastUpdated: null })}>
+        <Link to="/" className="mt-2 inline-block underline">
+          Back to matches
+        </Link>
+      </StateView>
+    );
+  }
   if (status === 'error') {
     return (
       <StateView
@@ -148,6 +179,11 @@ export default function MatchCentre() {
     );
   }
 
+  const offlineText = offlineMessage({
+    offline: isOffline({ onLine: online, cachedAt }),
+    hasScorecard: data != null,
+    lastUpdated: cachedAt ?? fetchedAt,
+  });
   const newest = balls[balls.length - 1];
   const panels = {
     live: <LiveTab balls={balls} names={names} summary={summary} />,
@@ -164,6 +200,11 @@ export default function MatchCentre() {
         {data?.match?.title ?? id}
       </h1>
       <Announcer announcer={announcer} />
+      {offlineText ? (
+        <div className="mb-2" data-testid="offline-indicator">
+          <StateView kind="reconnecting" heading={offlineText} />
+        </div>
+      ) : null}
       <ScoreBlock title={data?.match?.title} score={newest?.score ?? null} innings={newest?.innings ?? data?.state?.innings} />
       <OverTape balls={balls} />
       <div className="my-2" data-testid="connection">

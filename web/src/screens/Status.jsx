@@ -1,0 +1,73 @@
+import { useEffect, useState } from 'react';
+import { api } from '../api/client.js';
+import { createWsClient } from '../api/ws.js';
+import { createMatchStore } from '../store/matchStore.js';
+import StateView from '../components/StateView.jsx';
+import { pickStatusMatch, statusView } from './statusHelpers.js';
+
+function wsBase() {
+  const { protocol, host } = window.location;
+  return `${protocol === 'https:' ? 'wss:' : 'ws:'}//${host}`;
+}
+
+/**
+ * Status page (Requirement 17.12). Shows the live connection state and the last Seq received.
+ * It opens its own connection to a live match (else the first match). With no match it shows disconnected.
+ */
+export default function Status() {
+  const [conn, setConn] = useState('disconnected');
+  const [lastSeq, setLastSeq] = useState(0);
+  const [matchId, setMatchId] = useState(null);
+
+  useEffect(() => {
+    let client = null;
+    let unsub = null;
+    let cancelled = false;
+    const ctl = new AbortController();
+    api('/matches', { signal: ctl.signal })
+      .then((d) => {
+        const id = pickStatusMatch(d?.matches);
+        if (cancelled || !id) return;
+        setMatchId(id);
+        const store = createMatchStore();
+        unsub = store.subscribe(() => setLastSeq(store.lastSeq));
+        client = createWsClient({ matchId: id, store, wsBase: wsBase(), onState: setConn });
+        client.start();
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      ctl.abort();
+      if (unsub) unsub();
+      if (client) client.stop();
+    };
+  }, []);
+
+  const v = statusView(conn);
+  return (
+    <section aria-labelledby="st-h">
+      <h1 id="st-h" className="mb-3 font-display text-2xl font-bold">
+        Status
+      </h1>
+      <div data-testid="status-connection">
+        <StateView kind={v.kind} heading={v.heading} />
+      </div>
+      <dl className="mt-3 rounded border border-border bg-surface p-3" role="status" aria-live="polite">
+        <div className="flex gap-2">
+          <dt className="font-bold">Connection</dt>
+          <dd data-testid="status-state">{conn}</dd>
+        </div>
+        <div className="flex gap-2">
+          <dt className="font-bold">Last seq</dt>
+          <dd data-testid="status-lastseq">{lastSeq}</dd>
+        </div>
+        {matchId ? (
+          <div className="flex gap-2">
+            <dt className="font-bold">Match</dt>
+            <dd>{matchId}</dd>
+          </div>
+        ) : null}
+      </dl>
+    </section>
+  );
+}

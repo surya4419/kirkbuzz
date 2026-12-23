@@ -33,6 +33,8 @@ import { createBudget } from './ai/budget.js';
 import { createLookAhead } from './ai/batcher.js';
 import { sampleOutcome } from './sim/sampler.js';
 import { createSummaryService } from './ai/summary.js';
+import { createPushService } from './services/push.js';
+import { pushRouter } from './routes/push.js';
 
 /** Run each named hook of every hook set in order; a missing set is skipped. */
 function composeHooks(...sets) {
@@ -176,6 +178,7 @@ export async function startRuntime({
   createSim = createSimulator,
   commentaryFor = null,
   createWsHub = createHub,
+  createBridge = null,
 } = {}) {
   await connect(config.MONGODB_URI);
   await indexes();
@@ -204,14 +207,68 @@ export async function startRuntime({
   });
   hub.attach(server);
 
+  // Redis bridge (Req 18): only when REDIS_URL is set; the module is never loaded otherwise.
+  // With a bridge, every instance (publisher included) broadcasts from the subscription.
+  // If Redis is down the message is delivered to local clients directly.
+  let simulator = null;
+  let bridge = null;
+  const bridgeCallbacks = {
+    onAcquired: () => {
+      log.log?.('[redis] simulator lock acquired, starting simulator');
+      return simulator?.start();
+    },
+    onLost: () => {
+      log.warn?.('[redis] simulator lock lost, stopping simulator');
+      simulator?.stop();
+    },
+  };
+  if (createBridge) {
+    bridge = createBridge({ ...bridgeCallbacks, log });
+  } else if (env.REDIS_URL && env.REDIS_URL.trim()) {
+    const { createRedisBridge } = await import('./ws/redisBridge.js');
+    bridge = createRedisBridge({ url: env.REDIS_URL.trim(), log, ...bridgeCallbacks });
+  }
+
+  const emitBall = (matchId, record) => {
+    if (!bridge) return hub.broadcast(matchId, record);
+    bridge
+      .publish(matchId, record, 'ball')
+      .then((sent) => {
+        if (!sent) hub.broadcast(matchId, record);
+      })
+      .catch(() => hub.broadcast(matchId, record));
+  };
+  const emitMessage = (matchId, message) => {
+    if (!bridge) return hub.broadcastMessage(matchId, message);
+    bridge
+      .publish(matchId, message, 'msg')
+      .then((sent) => {
+        if (!sent) hub.broadcastMessage(matchId, message);
+      })
+      .catch(() => hub.broadcastMessage(matchId, message));
+  };
+  bridge?.onMessage(({ kind, matchId, message }) => {
+    if (kind !== 'ball') return hub.broadcastMessage(matchId, message);
+    // Keep this instance's ring buffer gapless so it can serve replay.
+    const ring = ringFor(matchId);
+    const latest = ring.latestSeq();
+    if (latest === null || message.seq === latest + 1) ring.push(message);
+    else if (message.seq > latest + 1) {
+      // Missed events (e.g. Redis outage): rebuild from the store.
+      const fresh = createRingBuffer();
+      rings.set(matchId, fresh);
+      fillRingBuffer(fresh, store, matchId).catch((err) => log.error('[ws]', err?.message ?? err));
+    }
+    hub.broadcast(matchId, message);
+  });
+
   // One Match_Queue shared by the simulator and the Prediction_Service so that
   // locking, settlement and submissions are serialised with every delivery.
   const queue = createMatchQueue();
-  let simulator = null;
   const leaderboardService = adapters.leaderboard
     ? createLeaderboardService({
         source: { ...adapters.leaderboard, isKnownMatch },
-        broadcastMessage: (id, msg) => hub.broadcastMessage(id, msg),
+        broadcastMessage: emitMessage,
         onError: (err) => log.error('[leaderboard]', err?.message ?? err),
       })
     : null;
@@ -223,7 +280,7 @@ export async function startRuntime({
           store,
           predictions: adapters.predictions,
           users: adapters.users,
-          broadcastMessage: (id, msg) => hub.broadcastMessage(id, msg),
+          broadcastMessage: emitMessage,
           onSettled: ({ matchId }) => leaderboardService?.notifyPointsChanged(matchId),
           onError: (err) => log.error('[predictions]', err?.message ?? err),
         })
@@ -251,9 +308,11 @@ export async function startRuntime({
     gemini,
     presence: hub.presence,
     names: playerNames,
-    broadcastMessage: (id, msg) => hub.broadcastMessage(id, msg),
+    broadcastMessage: emitMessage,
     onError: (err) => log.error('[summary]', err?.message ?? err),
   });
+  // Web Push for wickets (Req 17.5-17.8): disabled cleanly without VAPID keys.
+  const pushService = adapters.push ?? createPushService({ config, log });
   // Validated look-ahead lines are the commentary's pendingLines (Req 12.7, 12.9).
   const commentary = commentaryFor ?? createCommentaryFor({ pendingLines: lookAhead.pendingLines, names: playerNames });
 
@@ -264,8 +323,8 @@ export async function startRuntime({
     commentaryBatch: Number(config.COMMENTARY_BATCH ?? 6),
     rng: systemRng,
     queue,
-    hooks: composeHooks(predictionService?.hooks, summaryService.hooks),
-    broadcast: hub.broadcast,
+    hooks: composeHooks(predictionService?.hooks, summaryService.hooks, pushService.hooks),
+    broadcast: bridge ? emitBall : hub.broadcast, // without Redis: in-process, exactly as before
     rings: ringFor,
     ballIntervalMs: config.BALL_INTERVAL_MS,
     isKnownMatch,
@@ -293,6 +352,8 @@ export async function startRuntime({
     );
   }
 
+  if (adapters.users) api.use(pushRouter({ push: pushService, users: adapters.users, secret: () => config.JWT_SECRET }));
+
   if (leaderboardService) api.use(leaderboardRouter({ leaderboard: leaderboardService }));
 
   if (adapters.chats && adapters.users) {
@@ -300,7 +361,7 @@ export async function startRuntime({
       chats: adapters.chats,
       users: adapters.users,
       gemini,
-      broadcastMessage: (id, msg) => hub.broadcastMessage(id, msg),
+      broadcastMessage: emitMessage,
     });
     api.use(chatRouter({ chat, users: adapters.users, secret: () => config.JWT_SECRET, isKnownMatch }));
   }
@@ -315,13 +376,20 @@ export async function startRuntime({
     api.use(askRouter({ ask, users: adapters.users, secret: () => config.JWT_SECRET, isKnownMatch }));
   }
 
-  simulator.start(); // first tick is scheduled within BALL_INTERVAL_MS (<= 3 s)
+  if (bridge) {
+    // Only the lock holder runs the simulator; standbys poll and take over (Req 18.3, 18.4).
+    bridge.start().catch((err) => log.error('[redis]', err?.message ?? err));
+  } else {
+    simulator.start(); // first tick is scheduled within BALL_INTERVAL_MS (<= 3 s)
+  }
 
   return {
     simulator,
     hub,
+    bridge,
     async stop() {
       simulator.stop();
+      await bridge?.stop();
       leaderboardService?.stop();
       hub.close();
       await disconnect();

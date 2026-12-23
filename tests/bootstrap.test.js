@@ -70,4 +70,32 @@ describe('bootstrap wiring (Req 1.1, 3.1, 4.8, 4.10, 7.1)', () => {
     ).rejects.toThrow('Index creation failed');
     expect(failSim).not.toHaveBeenCalled();
   });
+
+  it('B-4: blank/whitespace REDIS_URL is treated as unset (no bridge, simulator starts directly)', async () => {
+    const hub = { attach: vi.fn(), broadcast: vi.fn(), close: vi.fn() };
+    const sim = { start: vi.fn(), stop: vi.fn(), peek: () => null };
+    const log = mkLog();
+    const rt = await startRuntime({
+      config: { MONGODB_URI: 'x', BALL_INTERVAL_MS: 700 },
+      env: { ...env, REDIS_URL: '   ' },
+      server: {},
+      api: { use: vi.fn() },
+      log,
+      adapters: {
+        matches: {}, players: {}, balls: {},
+        isKnownMatch: async () => true,
+        listMatchIds: async () => ['demo'],
+        store: { lastBalls: async () => [] },
+      },
+      createWsHub: () => hub,
+      createSim: () => sim,
+      disconnect: vi.fn(),
+      connect: async () => {},
+      indexes: async () => {},
+      seed: async () => {},
+    });
+    expect(sim.start).toHaveBeenCalled();
+    expect(log.log.mock.calls.flat().join(' ')).not.toContain('[redis]');
+    await rt.stop();
+  });
 });
