@@ -25,10 +25,24 @@ import { createLeaderboardService } from './services/leaderboard.js';
 import { leaderboardRouter } from './routes/leaderboard.js';
 import { chatRouter } from './routes/chat.js';
 import { createChatService } from './services/chat.js';
+import { askRouter } from './routes/ask.js';
+import { createAskService } from './services/ask.js';
+import { defaultBallSource } from './ai/ask/queries.js';
 import { createGeminiClient } from './ai/geminiClient.js';
 import { createBudget } from './ai/budget.js';
 import { createLookAhead } from './ai/batcher.js';
 import { sampleOutcome } from './sim/sampler.js';
+import { createSummaryService } from './ai/summary.js';
+
+/** Run each named hook of every hook set in order; a missing set is skipped. */
+function composeHooks(...sets) {
+  const out = {};
+  for (const name of ['beforeBall', 'afterBall', 'afterReset']) {
+    const fns = sets.map((s) => s?.[name]).filter((f) => typeof f === 'function');
+    if (fns.length) out[name] = async (ctx) => { for (const f of fns) await f(ctx); };
+  }
+  return out;
+}
 
 /** Mongoose documents use `_id`; the routes expect `id` as well. */
 const withId = (doc) => (doc ? { ...doc, id: String(doc._id) } : null);
@@ -231,6 +245,15 @@ export async function startRuntime({
     names: playerNames,
     squadNames: [...playerNames.values()],
   });
+  // Innings summaries (Req 14): fired from the afterBall hook, never awaited by a delivery.
+  const summaryService = createSummaryService({
+    store,
+    gemini,
+    presence: hub.presence,
+    names: playerNames,
+    broadcastMessage: (id, msg) => hub.broadcastMessage(id, msg),
+    onError: (err) => log.error('[summary]', err?.message ?? err),
+  });
   // Validated look-ahead lines are the commentary's pendingLines (Req 12.7, 12.9).
   const commentary = commentaryFor ?? createCommentaryFor({ pendingLines: lookAhead.pendingLines, names: playerNames });
 
@@ -241,7 +264,7 @@ export async function startRuntime({
     commentaryBatch: Number(config.COMMENTARY_BATCH ?? 6),
     rng: systemRng,
     queue,
-    hooks: predictionService?.hooks,
+    hooks: composeHooks(predictionService?.hooks, summaryService.hooks),
     broadcast: hub.broadcast,
     rings: ringFor,
     ballIntervalMs: config.BALL_INTERVAL_MS,
@@ -251,7 +274,7 @@ export async function startRuntime({
   });
 
   const peekable = { peek: (id) => simulator.peek(id)?.state ?? null };
-  api.use(matchesRouter({ matches, players, simulator: peekable }));
+  api.use(matchesRouter({ matches, players, simulator: peekable, summary: summaryService, isKnownMatch }));
   api.use(ballsRouter({ matches, balls }));
   if (adapters.users) api.use(authRouter({ users: adapters.users, secret: () => config.JWT_SECRET }));
 
@@ -280,6 +303,16 @@ export async function startRuntime({
       broadcastMessage: (id, msg) => hub.broadcastMessage(id, msg),
     });
     api.use(chatRouter({ chat, users: adapters.users, secret: () => config.JWT_SECRET, isKnownMatch }));
+  }
+
+  if (adapters.users && players) {
+    const ask = createAskService({
+      source: adapters.askSource ?? defaultBallSource,
+      players,
+      gemini,
+      lastSeq: (id) => rings.get(String(id))?.latestSeq?.() ?? null,
+    });
+    api.use(askRouter({ ask, users: adapters.users, secret: () => config.JWT_SECRET, isKnownMatch }));
   }
 
   simulator.start(); // first tick is scheduled within BALL_INTERVAL_MS (<= 3 s)

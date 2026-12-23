@@ -1,12 +1,13 @@
 // Feature: krikbuzz-live, Property 25: Chat and ask input validation
 // **Validates: Requirements 11.2, 13.2**
-// Chat length rule only; the ask rule (1..300) is added with the Ask route.
+// Chat length rule (1..200) and ask length rule (1..300), both after trim.
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import { createApp } from '../../server/src/app.js';
 import { chatRouter } from '../../server/src/routes/chat.js';
+import { askRouter } from '../../server/src/routes/ask.js';
 
 const SECRET = 'test-secret-chat-validation';
 const MATCH = 'demo';
@@ -125,5 +126,82 @@ describe('Property 25: Chat and ask input validation (chat length rule)', () => 
     expectRejected(await s1.post({}), s1);
     const s2 = setup();
     expectRejected(await s2.post({ other: 'hello' }), s2);
+  });
+});
+
+function setupAsk() {
+  const calls = { ask: 0 };
+  const asked = [];
+  const ask = {
+    ask: async ({ question }) => {
+      calls.ask += 1;
+      asked.push(question);
+      return { answer: 'ok', grounded: false, evidence: [] };
+    },
+  };
+  const app = createApp({
+    webDist: '.',
+    apiRouters: [
+      askRouter({
+        ask,
+        users: { findById: async (id) => (id === 'fan1' ? { id, role: 'fan' } : null) },
+        secret: SECRET,
+        isKnownMatch: (id) => id === MATCH,
+      }),
+    ],
+  });
+  const post = (body) =>
+    request(app).post(`/api/matches/${MATCH}/ask`).set('Authorization', `Bearer ${token}`).send(body);
+  return { post, calls, asked };
+}
+
+describe('Property 25: Chat and ask input validation (ask length rule)', () => {
+  it('accepts questions whose trimmed length is 1..300 and passes the trimmed text on', async () => {
+    await fc.assert(
+      fc.asyncProperty(wsArb, core(1, 300), wsArb, async (pre, body, post) => {
+        const s = setupAsk();
+        const res = await s.post({ question: pre + body + post });
+        expect(res.status).toBe(200);
+        expect(s.asked).toEqual([body]);
+      }),
+      { numRuns: 40 },
+    );
+  });
+
+  it('accepts the boundary lengths 1 and 300 and rejects 301', async () => {
+    for (const [n, ok] of [[1, true], [300, true], [301, false]]) {
+      const s = setupAsk();
+      const res = await s.post({ question: 'x'.repeat(n) });
+      if (ok) expect(res.status).toBe(200);
+      else {
+        expect(res.status).toBe(400);
+        expect(res.body.error.code).toBe('VALIDATION');
+        expect(s.calls.ask).toBe(0);
+      }
+    }
+  });
+
+  it('rejects empty, whitespace-only, too long, non-string and missing questions before the pipeline', async () => {
+    const bad = fc.oneof(
+      wsArb,
+      core(301, 340),
+      fc.integer(),
+      fc.boolean(),
+      fc.constant(null),
+      fc.array(fc.string(), { maxLength: 3 }),
+    );
+    await fc.assert(
+      fc.asyncProperty(bad, async (question) => {
+        const s = setupAsk();
+        const res = await s.post({ question });
+        expect(res.status).toBe(400);
+        expect(res.body.error.code).toBe('VALIDATION');
+        expect(s.calls.ask).toBe(0);
+      }),
+      { numRuns: 40 },
+    );
+    const s = setupAsk();
+    expect((await s.post({})).status).toBe(400);
+    expect(s.calls.ask).toBe(0);
   });
 });

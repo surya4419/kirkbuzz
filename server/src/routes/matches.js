@@ -10,8 +10,21 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(nex
  * @param {{listForMatch: (match: object) => any}} deps.players squads lookup
  * @param {{peek: (matchId: string) => any}} deps.simulator live state (null/undefined if not running)
  */
-export function matchesRouter({ matches, players, simulator }) {
+export function matchesRouter({ matches, players, simulator, summary = null, isKnownMatch = null }) {
   const router = Router();
+
+  // GET /matches/:id/summary: latest innings summary (Req 14), when a summary service is supplied.
+  if (summary) {
+    router.get(
+      '/matches/:id/summary',
+      wrap(async (req, res) => {
+        if (isKnownMatch && !(await isKnownMatch(req.params.id))) throw new AppError('NOT_FOUND', 404, 'Match not found');
+        const latest = summary.latest(req.params.id);
+        if (!latest) throw new AppError('NOT_FOUND', 404, 'No innings summary yet');
+        res.status(200).json({ summary: latest });
+      }),
+    );
+  }
 
   router.get(
     '/matches',

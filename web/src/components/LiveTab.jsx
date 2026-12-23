@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { chipAriaLabel, chipKind, chipLabel } from './ballChip.js';
 import StateView from './StateView.jsx';
+import SummaryCard from './SummaryCard.jsx';
 import { catchUpInfo, catchUpText, newBallsCount, newBallsLabel, shouldAutoScroll, showAiLabel } from '../screens/matchCentreHelpers.js';
 
 /** Live tab: ball list, "N new balls" control and "Catch me up" banner. */
-export default function LiveTab({ balls, names = {} }) {
+export default function LiveTab({ balls, names = {}, summary = null }) {
   const listRef = useRef(null);
   const following = useRef(true);
   const [seenSeq, setSeenSeq] = useState(0);
@@ -65,10 +66,20 @@ export default function LiveTab({ balls, names = {} }) {
 
   const unseen = newBallsCount(lastSeq, seenSeq);
 
-  if (balls.length === 0) return <StateView kind="empty" heading="No balls yet">The next ball will appear here.</StateView>;
+  if (balls.length === 0) {
+    return (
+      <div>
+        <SummaryCard summary={summary} />
+        <StateView kind="empty" heading="No balls yet">
+          The next ball will appear here.
+        </StateView>
+      </div>
+    );
+  }
 
   return (
     <div className="relative">
+      <SummaryCard summary={summary} />
       {catchUp ? (
         <div role="status" data-testid="catch-up" className="mb-2 flex items-start justify-between gap-2 rounded border-2 border-accent bg-surface p-3">
           <div>

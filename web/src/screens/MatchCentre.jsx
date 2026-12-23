@@ -5,6 +5,8 @@ import { createWsClient } from '../api/ws.js';
 import { createMatchStore } from '../store/matchStore.js';
 import { createAnnouncer } from '../store/announcer.js';
 import Announcer from '../components/Announcer.jsx';
+import AskTab from '../components/AskTab.jsx';
+import { mergeSummary, normaliseSummary } from '../components/askHelpers.js';
 import ChatTab from '../components/ChatTab.jsx';
 import { mergeChat } from '../components/chatHelpers.js';
 import LiveTab from '../components/LiveTab.jsx';
@@ -41,10 +43,18 @@ export default function MatchCentre() {
   const [chatMsgs, setChatMsgs] = useState([]);
   const addChat = useCallback((list) => setChatMsgs((cur) => mergeChat(cur, list)), []);
 
+  const [summary, setSummary] = useState(null);
+
   useEffect(() => {
     setWindowMsg(null);
     setLeaderboardMsg(null);
     setChatMsgs([]);
+    setSummary(null);
+    const ctl = new AbortController();
+    api(`/matches/${encodeURIComponent(id)}/summary`, { signal: ctl.signal })
+      .then((d) => setSummary((cur) => mergeSummary(cur, normaliseSummary(d))))
+      .catch(() => {}); // 404 means no summary yet
+    return () => ctl.abort();
   }, [id]);
 
   const announcer = useMemo(() => createAnnouncer(), [id]);
@@ -93,6 +103,7 @@ export default function MatchCentre() {
         if (msg.type === 'prediction_window') setWindowMsg(msg);
         else if (msg.type === 'leaderboard') setLeaderboardMsg(msg);
         else if (msg.type === 'chat') setChatMsgs((cur) => mergeChat(cur, [msg]));
+        else if (msg.type === 'summary') setSummary((cur) => mergeSummary(cur, normaliseSummary(msg)));
       },
     });
     client.start();
@@ -133,13 +144,12 @@ export default function MatchCentre() {
   }
 
   const newest = balls[balls.length - 1];
-  const empty = (heading) => <StateView kind="empty" heading={heading}>This arrives in a later update.</StateView>;
   const panels = {
-    live: <LiveTab balls={balls} names={names} />,
+    live: <LiveTab balls={balls} names={names} summary={summary} />,
     scorecard: <ScorecardTab state={data?.state} balls={balls} names={names} />,
     predict: <PredictTab matchId={id} windowMsg={windowMsg} leaderboardMsg={leaderboardMsg} />,
     chat: <ChatTab matchId={id} messages={chatMsgs} onMessages={addChat} />,
-    ask: empty('Ask is not available yet'),
+    ask: <AskTab matchId={id} balls={balls} names={names} summary={summary} />,
   };
 
   return (

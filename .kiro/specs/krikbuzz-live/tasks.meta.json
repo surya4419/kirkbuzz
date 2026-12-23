@@ -107,6 +107,14 @@
     "17.4 Write property test for batching, presence and budget": {
       "status": "passed",
       "lastRunTimestamp": 1798001068749
+    },
+    "19.7 Write property test for summary figures": {
+      "status": "passed",
+      "lastRunTimestamp": 1798003492283
+    },
+    "19.5 Write property test for ask validation, grounding and evidence": {
+      "status": "passed",
+      "lastRunTimestamp": 1798003920040
     }
   },
   "executionHistory": {
@@ -1685,6 +1693,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934999192
+      },
+      {
+        "executionId": "3b1ca83e-5427-4429-b532-06943fbbd292",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798003079639
+      },
+      {
+        "executionId": "3b1ca83e-5427-4429-b532-06943fbbd292",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798003211765
       }
     ],
     "19.2 Implement the Ask route pipeline": [
@@ -1692,6 +1710,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934999343
+      },
+      {
+        "executionId": "3b1ca83e-5427-4429-b532-06943fbbd292",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798003218417
+      },
+      {
+        "executionId": "3b1ca83e-5427-4429-b532-06943fbbd292",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798003387329
       }
     ],
     "19.3 Implement the innings summary": [
@@ -1699,6 +1727,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934999540
+      },
+      {
+        "executionId": "3b1ca83e-5427-4429-b532-06943fbbd292",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798003217922
+      },
+      {
+        "executionId": "3b1ca83e-5427-4429-b532-06943fbbd292",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798003386362
       }
     ],
     "19.4 Build the Ask tab": [
@@ -1706,6 +1744,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934999693
+      },
+      {
+        "executionId": "3b1ca83e-5427-4429-b532-06943fbbd292",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798003392674
+      },
+      {
+        "executionId": "3b1ca83e-5427-4429-b532-06943fbbd292",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798003935286
       }
     ],
     "19.5 Write property test for ask validation, grounding and evidence": [
@@ -1713,6 +1761,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934999844
+      },
+      {
+        "executionId": "3b1ca83e-5427-4429-b532-06943fbbd292",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798003393683
+      },
+      {
+        "executionId": "3b1ca83e-5427-4429-b532-06943fbbd292",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798003936273
       }
     ],
     "19.6 Write property test for ask cache identity": [
@@ -1720,6 +1778,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797935000085
+      },
+      {
+        "executionId": "3b1ca83e-5427-4429-b532-06943fbbd292",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798003394886
+      },
+      {
+        "executionId": "3b1ca83e-5427-4429-b532-06943fbbd292",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798003936950
       }
     ],
     "19.7 Write property test for summary figures": [
@@ -1727,6 +1795,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797935000318
+      },
+      {
+        "executionId": "3b1ca83e-5427-4429-b532-06943fbbd292",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798003397049
+      },
+      {
+        "executionId": "3b1ca83e-5427-4429-b532-06943fbbd292",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798003937451
       }
     ],
     "19.8 Write tests I (Phase 7c part)": [
@@ -1734,6 +1812,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797935000524
+      },
+      {
+        "executionId": "3b1ca83e-5427-4429-b532-06943fbbd292",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798003944957
+      },
+      {
+        "executionId": "3b1ca83e-5427-4429-b532-06943fbbd292",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798004139353
       }
     ],
     "20. Checkpoint - Phase 7c complete": [
@@ -1741,6 +1829,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797935000716
+      },
+      {
+        "executionId": "3b1ca83e-5427-4429-b532-06943fbbd292",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798004140027
+      },
+      {
+        "executionId": "3b1ca83e-5427-4429-b532-06943fbbd292",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798004468797
       }
     ],
     "21.1 Implement reduced motion, theme control and focus polish": [
@@ -1965,6 +2063,13 @@
         "executionId": "c386c678-62df-42a8-87e1-1ebf26f33d95",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1798001246157
+      }
+    ],
+    "19. Phase 7c: Ask the match and innings summary": [
+      {
+        "executionId": "3b1ca83e-5427-4429-b532-06943fbbd292",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798004139670
       }
     ]
   }

@@ -11,6 +11,11 @@
  *   I5b  broadcast within 200 ms of the delivery tick, real simulator pipeline, fakes (15.6)
  *   I6   batching / presence / budget                   (17.5, Phase 7b)
  *   I7-I10 ask / summary cases                          (19.8, Phase 7c)
+ *     I7a-I7d ask pipeline (order, refusal lists Intents, forecast refusal, no-data ungrounded)
+ *     I8a-I8b ask guards (Guest 401 touches nothing, 6th question 429 uncounted)
+ *     I9      ask Gemini failure / timeout / BUDGET falls back to the matcher
+ *     I10a-I10c summary (template within 2 s, unavailable publishes nothing, no Gemini while unwatched)
+ *     (tests/ai/ask.summary.phase7c.test.js)
  *
  * Real: simulator, createCommentaryFor, selectLine, validator, templates, buildBallMessage.
  * Fakes: ball store, broadcast, clock, rng, timers.

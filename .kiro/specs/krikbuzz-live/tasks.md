@@ -426,42 +426,42 @@ Every checkpoint means the following, in order:
 - [x] 18. Checkpoint - Phase 7b complete
   - Run the full test suite and show the real console output with pass and fail counts. On the live link, check that Gemini lines appear while the page is open and that the AI count in `aiUsage` stays below the cap. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 19. Phase 7c: Ask the match and innings summary
-  - [ ] 19.1 Implement Intents, the matcher, queries and answer templates
+- [x] 19. Phase 7c: Ask the match and innings summary
+  - [x] 19.1 Implement Intents, the matcher, queries and answer templates
     - Write `ai/ask/intents.js` (closed Zod discriminated union: `CURRENT_SCORE`, `RUN_RATE`, `LAST_WICKET`, `TOP_SCORER`, `PLAYER_RUNS`, `PLAYER_WICKETS`, `BEST_BOWLER`, `BOUNDARY_COUNT`, `EXTRAS_TOTAL`, `LAST_OVER`), `ai/ask/matcher.js` (rule matcher resolving `playerId` from the squads by name, never from Gemini text), `ai/ask/queries.js` (one MongoDB query per Intent with evidence Seqs sorted, unique and capped at 50) and `ai/ask/answer.js` (fixed templates, the refusal that lists every Intent by name, the "only data from the current match is supported" refusal and the "no match data yet" answer with `grounded` false)
     - _Requirements: 13.3, 13.4, 13.5, 13.6, 13.7, 13.8, 13.9, 13.14_
 
-  - [ ] 19.2 Implement the Ask route pipeline
+  - [x] 19.2 Implement the Ask route pipeline
     - Write `routes/ask.js`: POST `/api/matches/:id/ask` in the order Guest check (401), Zod length check (1 to 300 after trim, 400 VALIDATION), limiter (5 per rolling 60 seconds, the 6th gets 429, rejections not counted toward the cache or Gemini budget), normalise, cache lookup keyed by `matchId + lastSeq + normalised question`, rule matcher, then Gemini classification only when the cache and matcher have no Intent. Validate the Intent with Zod before any query and refuse on failure. On Gemini failure, timeout or exhausted budget use the matcher result alone. Cache the exact response object so a repeat is identical with no Gemini call
     - Extend the Property 25 test with the ask length rule
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.9, 13.10, 13.11, 13.12, 13.13_
 
-  - [ ] 19.3 Implement the innings summary
+  - [x] 19.3 Implement the innings summary
     - Write `ai/summary.js` with `buildTemplateSummary(inningsData)` (exactly 3 highlights from stored figures), `extractFigures(text)` and `validateSummary(summary, inningsData)` (every figure must appear in the stored data). On innings end, call Gemini once when `someoneWatching()` is true and accept the reply only if it validates, else deliver the template within 2 seconds. Use the template without a call when nobody is watching. Return `SUMMARY_UNAVAILABLE` and publish nothing when innings data is missing or unreadable. Hook it to the innings-end event outside the critical path
     - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.5, 14.6_
 
-  - [ ] 19.4 Build the Ask tab
+  - [x] 19.4 Build the Ask tab
     - Input with a 300-character limit, an answer card, the "See the balls" control that opens a proof view listing exactly the Evidence_List balls in that order, the rate-limited and error states, and a sign-in prompt for Guests. Show the innings summary where the design places it
     - _Requirements: 13.6, 15.9, 15.12_
 
-  - [ ] 19.5 Write property test for ask validation, grounding and evidence
+  - [x] 19.5 Write property test for ask validation, grounding and evidence
     - **Property 31: Ask validation, grounding and evidence**
     - **Validates: Requirements 13.3, 13.4, 13.6, 13.9**
 
-  - [ ] 19.6 Write property test for ask cache identity
+  - [x] 19.6 Write property test for ask cache identity
     - **Property 32: Ask cache returns identical answers**
     - **Validates: Requirements 13.13**
 
-  - [ ] 19.7 Write property test for summary figures
+  - [x] 19.7 Write property test for summary figures
     - **Property 33: Innings summary figures come from stored data**
     - **Validates: Requirements 14.1, 14.2, 14.3, 14.4**
 
-  - [ ] 19.8 Write tests I (Phase 7c part)
+  - [x] 19.8 Write tests I (Phase 7c part)
     - Vitest tests covering the remaining I IDs: pipeline order spy (cache, matcher, Gemini), refusal text lists every Intent, forecast refusal, no-data answer, Guest 401 touching nothing, 6th question 429 not counted, Gemini failure falls back to the matcher, summary validation failure uses the template, summary unavailable error and no Gemini call while nobody watches
     - Together with 15.6 and 17.5 every ID from I1-I10 must appear in at least one test name
     - _Requirements: 13.1, 13.2, 13.7, 13.8, 13.10, 13.11, 13.12, 13.14, 14.5, 14.6, 19.3_
 
-- [ ] 20. Checkpoint - Phase 7c complete
+- [x] 20. Checkpoint - Phase 7c complete
   - Run the full test suite and show the real console output with pass and fail counts. Ask real questions on the live link, open the proof view and check that a forecast question is refused. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 21. Phase 8: Polish
