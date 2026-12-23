@@ -6,7 +6,14 @@ export const DEFAULT_BALL_INTERVAL_MS = 2500;
 const MIN_BALL_INTERVAL_MS = 500;
 const MAX_BALL_INTERVAL_MS = 3000;
 
-const isBlank = (v) => v === undefined || v === null || String(v).trim() === '';
+const safeString = (v) => {
+  try {
+    return String(v);
+  } catch {
+    return '[unprintable]'; // e.g. objects without a prototype
+  }
+};
+const isBlank = (v) => v === undefined || v === null || safeString(v).trim() === '';
 
 /**
  * Parse BALL_INTERVAL_MS. Integer 500..3000 is kept; anything else gives 2500
@@ -14,7 +21,7 @@ const isBlank = (v) => v === undefined || v === null || String(v).trim() === '';
  */
 export function parseBallInterval(raw) {
   if (isBlank(raw)) return { value: DEFAULT_BALL_INTERVAL_MS };
-  const text = String(raw).trim();
+  const text = safeString(raw).trim();
   const n = /^[+-]?\d+$/.test(text) ? Number(text) : NaN;
   if (Number.isSafeInteger(n) && n >= MIN_BALL_INTERVAL_MS && n <= MAX_BALL_INTERVAL_MS) {
     return { value: n };

@@ -399,31 +399,31 @@ Every checkpoint means the following, in order:
 - [x] 16. Checkpoint - Phase 7a complete
   - Run the full test suite and show the real console output with pass and fail counts. Check on the live link that every ball has a commentary line and a source. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 17. Phase 7b: Gemini client, budget, batching and presence gating
-  - [ ] 17.1 Add the AI_Budget to the Gemini_Client
+- [x] 17. Phase 7b: Gemini client, budget, batching and presence gating
+  - [x] 17.1 Add the AI_Budget to the Gemini_Client
     - Write `ai/budget.js` with `dayKey(now)` (UTC `YYYY-MM-DD`), `tryReserve(day)` (false when the count is at `AI_DAILY_CAP`, initialised from `aiUsage`, safe under concurrent calls) and `record(day)` (`$inc` by exactly 1 after every call, success or failure)
     - Update `geminiClient.generate` to return `BUDGET` without a network call when the cap is reached, with timeouts of 1.5 s for moderation, 5 s for commentary batches and 5 s for ask classification. A new UTC day starts at 0. Without `GEMINI_API_KEY` run in fallback-only mode
     - _Requirements: 12.10, 12.11_
 
-  - [ ] 17.2 Implement the batcher and commentary look-ahead
+  - [x] 17.2 Implement the batcher and commentary look-ahead
     - Write `ai/batcher.js` with `shouldRequestBatch({ ballsSinceLastBatch, batchSize, watching })` and the look-ahead: the Simulator pre-draws the next `COMMENTARY_BATCH` outcomes, folds them through `applyBall` on a copy of the state to learn batter, bowler and outcome per upcoming Seq, and sends one batch request expecting JSON `{ lines: [{ seq, text }] }`
     - Validate each returned line on its own and store valid lines in `pendingLines: Map<seq, line>`. A failure, a 5-second timeout or an unparseable response stores nothing and is not retried
     - _Requirements: 12.3, 12.4, 12.6, 12.7_
 
-  - [ ] 17.3 Wire batching into the Simulator and presence
+  - [x] 17.3 Wire batching into the Simulator and presence
     - Request a batch every `COMMENTARY_BATCH` balls only while `someoneWatching()` is true, make no commentary call otherwise, and never await the AI worker in a tick. Pass presence into the Simulator. Set `commentarySource` to `gemini` only for a validated line taken from `pendingLines`
     - _Requirements: 12.3, 12.4, 12.7, 12.8, 12.9_
 
-  - [ ] 17.4 Write property test for batching, presence and budget
+  - [x] 17.4 Write property test for batching, presence and budget
     - **Property 30: Batching, presence and budget**
     - **Validates: Requirements 12.3, 12.4, 12.10, 12.11**
 
-  - [ ] 17.5 Write tests I (Phase 7b part)
+  - [x] 17.5 Write tests I (Phase 7b part)
     - Vitest tests with a fake Gemini client that is scripted for success, timeout, error and garbage: batch cadence, zero calls while nobody watches, budget cap and the next-day reset with a fake clock, count incremented once per call, partly invalid batch keeps valid lines, no retry after a failure, and the tick never waits on Gemini. Also re-run the Property 29 cases with real batch parsing
     - Keep each I ID in the test name and map them to the original test sheet when it defines them
     - _Requirements: 12.3, 12.4, 12.6, 12.7, 12.8, 12.9, 12.10, 12.11, 19.3_
 
-- [ ] 18. Checkpoint - Phase 7b complete
+- [x] 18. Checkpoint - Phase 7b complete
   - Run the full test suite and show the real console output with pass and fail counts. On the live link, check that Gemini lines appear while the page is open and that the AI count in `aiUsage` stays below the cap. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 19. Phase 7c: Ask the match and innings summary

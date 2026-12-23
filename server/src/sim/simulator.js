@@ -19,6 +19,7 @@ import { parseBallInterval } from '../config.js';
 import { createMatchQueue } from './matchQueue.js';
 import { sampleOutcome } from './sampler.js';
 import { newInningsState } from './roster.js';
+import { shouldRequestAhead } from '../ai/batcher.js';
 
 export const DEMO_MATCH_ID = 'demo';
 export const RETRY_MS = 5000;
@@ -75,7 +76,13 @@ export function createSimulator({
   commentaryFor,
   onError = (err) => console.error('[simulator]', err),
   hooks = {},
+  lookAhead = null,
+  presence = null, // { someoneWatching(): boolean }
+  commentaryBatch = 0, // balls per Gemini batch; 0 disables batching
 } = {}) {
+  // Batches are requested ahead: when the plan holds <= floor(batch/2) unplayed balls (an empty plan
+  // at start counts), so lines usually arrive before their balls are played.
+  let batchInFlight = false;
   const interval = parseBallInterval(ballIntervalMs).value;
   const ringMap = new Map();
   const ringFor = (id) => {
@@ -126,7 +133,7 @@ export function createSimulator({
     const entry = await ensureLoaded(matchId);
     const { state: prepared, cycle } = advance(entry.state, entry.cycle);
     await runHook('beforeBall', { matchId, state: prepared, cycle });
-    const res = applyBall(prepared, outcomeFn());
+    const res = applyBall(prepared, outcomeFn(entry.nextSeq));
     if (!res.ok) {
       throw new AppError('VALIDATION', 400, `Delivery rejected: ${res.error.reason}`);
     }
@@ -194,6 +201,7 @@ export function createSimulator({
       throw new AppError('VALIDATION', 400, `Unsupported action. Use one of: ${ACTIONS.join(', ')}`);
     }
     return queue.run(matchId, async () => {
+      lookAhead?.invalidate?.(matchId); // planned outcomes no longer match
       if (action === 'reset') return reset(matchId);
       const record = await deliver(matchId, actionOutcome[action]);
       return { ok: true, seq: record.seq };
@@ -211,11 +219,47 @@ export function createSimulator({
     timer = timers.setTimeout(tick, delay);
   }
 
+  /**
+   * Fire-and-forget batch request for the NEXT balls (Req 12.3, 12.4, 12.7).
+   * Never awaited by the tick; at most one batch in flight; no outcomes are
+   * pre-drawn unless someone is watching.
+   */
+  function maybeRequestBatch() {
+    try {
+      if (!lookAhead?.requestBatch || !(commentaryBatch >= 1)) return;
+      if (batchInFlight) return;
+      const watching = presence?.someoneWatching?.() === true;
+      const remaining = lookAhead.planned?.size ?? 0;
+      if (!shouldRequestAhead({ remaining, batchSize: commentaryBatch, watching })) return;
+      const entry = entries.get(DEMO_MATCH_ID);
+      if (!entry) return;
+      // Continue the plan where it ends (also across an innings or cycle boundary); else start from the committed state.
+      const tail = lookAhead.tail?.();
+      const from =
+        tail && tail.nextSeq === entry.nextSeq + remaining
+          ? tail
+          : { simState: advance(entry.state, entry.cycle).state, nextSeq: entry.nextSeq };
+      batchInFlight = true;
+      const { done } = lookAhead.requestBatch({ ...from, batchSize: commentaryBatch });
+      Promise.resolve(done)
+        .catch((err) => onError(err))
+        .finally(() => {
+          batchInFlight = false;
+        });
+    } catch (err) {
+      batchInFlight = false;
+      onError(err);
+    }
+  }
+
   async function tick() {
     timer = null;
     if (stopped) return;
     try {
-      await queue.run(DEMO_MATCH_ID, () => deliver(DEMO_MATCH_ID, () => sampleOutcome(rng)));
+      await queue.run(DEMO_MATCH_ID, async () => {
+        await deliver(DEMO_MATCH_ID, (seq) => lookAhead?.take?.(seq) ?? sampleOutcome(rng));
+        maybeRequestBatch();
+      });
     } catch (err) {
       onError(err);
     }

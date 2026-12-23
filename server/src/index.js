@@ -26,6 +26,9 @@ import { leaderboardRouter } from './routes/leaderboard.js';
 import { chatRouter } from './routes/chat.js';
 import { createChatService } from './services/chat.js';
 import { createGeminiClient } from './ai/geminiClient.js';
+import { createBudget } from './ai/budget.js';
+import { createLookAhead } from './ai/batcher.js';
+import { sampleOutcome } from './sim/sampler.js';
 
 /** Mongoose documents use `_id`; the routes expect `id` as well. */
 const withId = (doc) => (doc ? { ...doc, id: String(doc._id) } : null);
@@ -157,7 +160,7 @@ export async function startRuntime({
   disconnect = () => mongoose.disconnect(),
   adapters = createDataAdapters(),
   createSim = createSimulator,
-  commentaryFor = createCommentaryFor(),
+  commentaryFor = null,
   createWsHub = createHub,
 } = {}) {
   await connect(config.MONGODB_URI);
@@ -212,15 +215,38 @@ export async function startRuntime({
         })
       : null;
 
+  // One Gemini client (and budget) shared by commentary batches and chat.
+  const gemini =
+    adapters.gemini ??
+    createGeminiClient({
+      getConfig: () => config,
+      log: (line) => (log.warn ?? log.log)?.call(log, line),
+      budget: createBudget({ cap: Number(config.AI_DAILY_CAP ?? 500), onError: (err) => log.error?.('[ai-budget]', err?.message ?? err) }),
+    });
+  gemini.announce?.();
+  const playerNames = defaultPlayerNames();
+  const lookAhead = createLookAhead({
+    drawOutcome: () => sampleOutcome(systemRng),
+    gemini,
+    names: playerNames,
+    squadNames: [...playerNames.values()],
+  });
+  // Validated look-ahead lines are the commentary's pendingLines (Req 12.7, 12.9).
+  const commentary = commentaryFor ?? createCommentaryFor({ pendingLines: lookAhead.pendingLines, names: playerNames });
+
   simulator = createSim({
     store,
+    lookAhead,
+    presence: hub.presence,
+    commentaryBatch: Number(config.COMMENTARY_BATCH ?? 6),
+    rng: systemRng,
     queue,
     hooks: predictionService?.hooks,
     broadcast: hub.broadcast,
     rings: ringFor,
     ballIntervalMs: config.BALL_INTERVAL_MS,
     isKnownMatch,
-    commentaryFor,
+    commentaryFor: commentary,
     onError: (err) => log.error('[simulator]', err?.message ?? err),
   });
 
@@ -250,7 +276,7 @@ export async function startRuntime({
     const chat = createChatService({
       chats: adapters.chats,
       users: adapters.users,
-      gemini: adapters.gemini ?? createGeminiClient({ getConfig: () => config }),
+      gemini,
       broadcastMessage: (id, msg) => hub.broadcastMessage(id, msg),
     });
     api.use(chatRouter({ chat, users: adapters.users, secret: () => config.JWT_SECRET, isKnownMatch }));
