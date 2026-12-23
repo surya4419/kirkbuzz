@@ -2,14 +2,15 @@ import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { systemClock } from '../lib/clock.js';
 import { COLLECTION_NAMES } from './index.js';
+import { loadLibrary } from '../ai/commentary.js';
 
 const BCRYPT_ROUNDS = 10;
 const isBlank = (v) => v === undefined || v === null || String(v).trim() === '';
 
 const ROLES = ['batter', 'batter', 'batter', 'batter', 'wicketkeeper', 'allrounder', 'allrounder', 'bowler', 'bowler', 'bowler', 'bowler'];
 
-const FALCONS = ['Arjun Rao', 'Vikram Reddy', 'Sameer Khan', 'Kiran Patel', 'Rahul Verma', 'Naveen Kumar', 'Imran Sheikh', 'Deepak Nair', 'Manoj Singh', 'Tarun Das', 'Ravi Iyer'];
-const CHARGERS = ['Aman Joshi', 'Rohit Menon', 'Faisal Ahmed', 'Karthik Bose', 'Sanjay Gill', 'Vivek Pillai', 'Harsh Desai', 'Mohan Lal', 'Yash Thakur', 'Pranav Shah', 'Dev Malhotra'];
+export const FALCON_NAMES = ['Arjun Rao', 'Vikram Reddy', 'Sameer Khan', 'Kiran Patel', 'Rahul Verma', 'Naveen Kumar', 'Imran Sheikh', 'Deepak Nair', 'Manoj Singh', 'Tarun Das', 'Ravi Iyer'];
+export const CHARGER_NAMES = ['Aman Joshi', 'Rohit Menon', 'Faisal Ahmed', 'Karthik Bose', 'Sanjay Gill', 'Vivek Pillai', 'Harsh Desai', 'Mohan Lal', 'Yash Thakur', 'Pranav Shah', 'Dev Malhotra'];
 
 function buildTeam(id, name, prefix, names, matchId) {
   const players = names.map((playerName, i) => ({
@@ -53,8 +54,8 @@ export async function seedIfEmpty({
 
   const now = new Date(clock.now());
   const matchId = 'demo';
-  const falcons = buildTeam('f', 'Hyderabad Falcons', 'f', FALCONS, matchId);
-  const chargers = buildTeam('c', 'Coastal Chargers', 'c', CHARGERS, matchId);
+  const falcons = buildTeam('f', 'Hyderabad Falcons', 'f', FALCON_NAMES, matchId);
+  const chargers = buildTeam('c', 'Coastal Chargers', 'c', CHARGER_NAMES, matchId);
   const passwordHash = await bcrypt.hash(String(env.ADMIN_PASSWORD), BCRYPT_ROUNDS);
 
   await db.collection('players').insertMany([...falcons.players, ...chargers.players]);
@@ -75,4 +76,26 @@ export async function seedIfEmpty({
     createdAt: now,
   });
   return { seeded: true };
+}
+
+/**
+ * seedCommentary({ db, library }) -> { upserted: number }
+ * Idempotent: upserts one `commentary` document per library key (unique `key`).
+ * Independent of seedIfEmpty. Does nothing when there is no database connection.
+ */
+export async function seedCommentary({
+  db = mongoose.connection?.db,
+  library = loadLibrary(),
+} = {}) {
+  if (!db) return { upserted: 0 };
+  const ops = Object.entries(library).map(([key, lines]) => ({
+    updateOne: {
+      filter: { key },
+      update: { $set: { lines, source: 'library' }, $setOnInsert: { key } },
+      upsert: true,
+    },
+  }));
+  if (ops.length === 0) return { upserted: 0 };
+  const res = await db.collection('commentary').bulkWrite(ops, { ordered: false });
+  return { upserted: res.upsertedCount ?? 0 };
 }

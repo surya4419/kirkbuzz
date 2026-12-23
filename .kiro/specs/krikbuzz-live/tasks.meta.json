@@ -95,6 +95,14 @@
     "13.7 Write property test for the recent chat query": {
       "status": "passed",
       "lastRunTimestamp": 1797962940197
+    },
+    "15.4 Write property test for the commentary validator": {
+      "status": "passed",
+      "lastRunTimestamp": 1797963600187
+    },
+    "15.5 Write property test for commentary fallback and source labelling": {
+      "status": "passed",
+      "lastRunTimestamp": 1797963958003
     }
   },
   "executionHistory": {
@@ -1422,6 +1430,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934995409
+      },
+      {
+        "executionId": "bcbfccf7-9d2d-4501-ac80-f2bc99988ce5",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797963440246
+      },
+      {
+        "executionId": "bcbfccf7-9d2d-4501-ac80-f2bc99988ce5",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797963522822
       }
     ],
     "15.2 Implement the library and line selection": [
@@ -1429,6 +1447,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934995580
+      },
+      {
+        "executionId": "bcbfccf7-9d2d-4501-ac80-f2bc99988ce5",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797963527875
+      },
+      {
+        "executionId": "bcbfccf7-9d2d-4501-ac80-f2bc99988ce5",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797963752493
       }
     ],
     "15.3 Wire commentary into the ball pipeline": [
@@ -1436,6 +1464,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934995749
+      },
+      {
+        "executionId": "bcbfccf7-9d2d-4501-ac80-f2bc99988ce5",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797963754793
+      },
+      {
+        "executionId": "bcbfccf7-9d2d-4501-ac80-f2bc99988ce5",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797963875353
       }
     ],
     "15.4 Write property test for the commentary validator": [
@@ -1443,6 +1481,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934995945
+      },
+      {
+        "executionId": "bcbfccf7-9d2d-4501-ac80-f2bc99988ce5",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797963528613
+      },
+      {
+        "executionId": "bcbfccf7-9d2d-4501-ac80-f2bc99988ce5",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797963753909
       }
     ],
     "15.5 Write property test for commentary fallback and source labelling": [
@@ -1450,6 +1498,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934996361
+      },
+      {
+        "executionId": "bcbfccf7-9d2d-4501-ac80-f2bc99988ce5",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797963763339
+      },
+      {
+        "executionId": "bcbfccf7-9d2d-4501-ac80-f2bc99988ce5",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797963972128
       }
     ],
     "15.6 Write tests I (Phase 7a part)": [
@@ -1457,6 +1515,16 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934996756
+      },
+      {
+        "executionId": "bcbfccf7-9d2d-4501-ac80-f2bc99988ce5",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797963976190
+      },
+      {
+        "executionId": "bcbfccf7-9d2d-4501-ac80-f2bc99988ce5",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797964087477
       }
     ],
     "16. Checkpoint - Phase 7a complete": [
@@ -1464,6 +1532,26 @@
         "executionId": "296bf34a-913a-4ce6-855d-3caa5560a01c",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797934997176
+      },
+      {
+        "executionId": "bcbfccf7-9d2d-4501-ac80-f2bc99988ce5",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797964088685
+      },
+      {
+        "executionId": "bcbfccf7-9d2d-4501-ac80-f2bc99988ce5",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797999833763
+      },
+      {
+        "executionId": "f93303cf-4793-4020-9125-5e57bbc4e6e1",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797999930131
+      },
+      {
+        "executionId": "f93303cf-4793-4020-9125-5e57bbc4e6e1",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1798000100807
       }
     ],
     "17.1 Add the AI_Budget to the Gemini_Client": [
@@ -1779,6 +1867,13 @@
         "executionId": "6773e678-b91a-4c76-9b09-8868d1f4d0b2",
         "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
         "timestamp": 1797963097427
+      }
+    ],
+    "15. Phase 7a: Commentary library, templates and validator": [
+      {
+        "executionId": "bcbfccf7-9d2d-4501-ac80-f2bc99988ce5",
+        "chatSessionId": "sess_49979d0f-2eff-4e60-9d50-6e6b7656a366",
+        "timestamp": 1797964088103
       }
     ]
   }

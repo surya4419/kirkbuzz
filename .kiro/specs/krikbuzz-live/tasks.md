@@ -368,35 +368,35 @@ Every checkpoint means the following, in order:
 - [x] 14. Checkpoint - Phase 6 complete
   - Run the full test suite and show the real console output with pass and fail counts. Chat between two accounts on the live link and check that obfuscated abuse is blocked. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 15. Phase 7a: Commentary library, templates and validator
-  - [ ] 15.1 Implement the Commentary_Validator and templates
+- [x] 15. Phase 7a: Commentary library, templates and validator
+  - [x] 15.1 Implement the Commentary_Validator and templates
     - Write `ai/validator.js` with `validateLine(line, { squadNames, maxLen = 120 })` that rejects any digit, any number word (zero to twenty, thirty to ninety, hundred, thousand, ordinals, case-insensitive on word boundaries), a person-name-like token not in the current squads (sentence-start capitals ignored through a lower-cased known-names set and a small allow-list), and length above the maximum
     - Write `ai/templates.js` with `templateLine(ball, names, rng)` that never contains digits or number words
     - _Requirements: 12.2, 12.5_
 
-  - [ ] 15.2 Implement the library and line selection
+  - [x] 15.2 Implement the library and line selection
     - Write `ai/library.json` keyed `batterId:bowlerId:outcome`, a build-time script that checks every library line with the validator, the seeding of the `commentary` collection, and `ai/commentary.js` with `selectLine({ ball, library, pendingLines, templates, rng })` returning `{ text, source }` (a Gemini pending line, else a library line, else a template line)
     - _Requirements: 12.1, 12.2, 12.9_
 
-  - [ ] 15.3 Wire commentary into the ball pipeline
+  - [x] 15.3 Wire commentary into the ball pipeline
     - Attach the selected line and `commentarySource` to each ball inside the Match_Queue before persisting, with no network wait, so the ball is broadcast within 200 ms
     - _Requirements: 12.1, 12.2, 12.8, 12.9_
 
-  - [ ] 15.4 Write property test for the commentary validator
+  - [x] 15.4 Write property test for the commentary validator
     - **Property 28: Commentary validator rejects invented content**
     - **Validates: Requirements 12.5**
 
-  - [ ] 15.5 Write property test for commentary fallback and source labelling
+  - [x] 15.5 Write property test for commentary fallback and source labelling
     - **Property 29: Commentary fallback and source labelling**
     - **Validates: Requirements 12.1, 12.2, 12.6, 12.7, 12.9**
     - Use the `arbGeminiBatch` generator with a fake pending-lines map. The Gemini-batch part is exercised again in Phase 7b
 
-  - [ ] 15.6 Write tests I (Phase 7a part)
+  - [x] 15.6 Write tests I (Phase 7a part)
     - Vitest tests with the IDs from the I1-I10 set that cover the library hit, template fallback, validator rejections, the 120-character limit, source labelling and the broadcast-within-200-ms check
     - Map the I IDs to cases from the original test sheet when it defines them, and keep each ID in the test name
     - _Requirements: 12.1, 12.2, 12.5, 12.8, 12.9, 19.3_
 
-- [ ] 16. Checkpoint - Phase 7a complete
+- [x] 16. Checkpoint - Phase 7a complete
   - Run the full test suite and show the real console output with pass and fail counts. Check on the live link that every ball has a commentary line and a source. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 17. Phase 7b: Gemini client, budget, batching and presence gating

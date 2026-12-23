@@ -6,7 +6,9 @@ import { validateConfig } from './config.js';
 import { createApp } from './app.js';
 import { connectDb } from './models/connect.js';
 import { ensureIndexes } from './models/indexes.js';
-import { seedIfEmpty } from './models/seed.js';
+import { seedIfEmpty, seedCommentary, FALCON_NAMES, CHARGER_NAMES } from './models/seed.js';
+import { selectLine, loadLibrary } from './ai/commentary.js';
+import { systemRng } from './lib/rng.js';
 import { Chat, Match, Player, Prediction, User } from './models/index.js';
 import { createBallStore } from './models/Ball.js';
 import { createHub } from './ws/hub.js';
@@ -108,6 +110,34 @@ export function createDataAdapters({
   };
 }
 
+/** Player id (f1..f11, c1..c11) to display name for the demo squads. */
+export function defaultPlayerNames() {
+  const names = new Map();
+  FALCON_NAMES.forEach((n, i) => names.set(`f${i + 1}`, n));
+  CHARGER_NAMES.forEach((n, i) => names.set(`c${i + 1}`, n));
+  return names;
+}
+
+/**
+ * Synchronous commentary hook for the simulator (Req 12.1, 12.2, 12.9): no I/O,
+ * so it never delays the broadcast. `pendingLines` (seq -> validated Gemini line)
+ * is filled by the async Gemini path; otherwise library, then template.
+ */
+export function createCommentaryFor({
+  library = loadLibrary(),
+  pendingLines = new Map(),
+  names = defaultPlayerNames(),
+  rng = systemRng,
+} = {}) {
+  const commentaryFor = (ball, seq) => {
+    const r = selectLine({ ball: { ...ball, seq }, library, pendingLines, templates: names, rng });
+    pendingLines.delete?.(seq);
+    return r;
+  };
+  commentaryFor.pendingLines = pendingLines;
+  return commentaryFor;
+}
+
 /**
  * Real startup sequence, run before the server listens: connect, create
  * indexes, seed, fill ring buffers, attach the hub, mount routers and start
@@ -123,14 +153,22 @@ export async function startRuntime({
   connect = connectDb,
   indexes = ensureIndexes,
   seed = seedIfEmpty,
+  seedLibrary = seedCommentary,
   disconnect = () => mongoose.disconnect(),
   adapters = createDataAdapters(),
   createSim = createSimulator,
+  commentaryFor = createCommentaryFor(),
   createWsHub = createHub,
 } = {}) {
   await connect(config.MONGODB_URI);
   await indexes();
   await seed({ env });
+  try {
+    await seedLibrary();
+  } catch (err) {
+    // The library is also read from library.json at runtime, so this is not fatal.
+    log.warn?.('[commentary] seeding skipped:', err?.message ?? err);
+  }
 
   const { matches, players, balls, isKnownMatch, listMatchIds, store } = adapters;
 
@@ -182,6 +220,7 @@ export async function startRuntime({
     rings: ringFor,
     ballIntervalMs: config.BALL_INTERVAL_MS,
     isKnownMatch,
+    commentaryFor,
     onError: (err) => log.error('[simulator]', err?.message ?? err),
   });
 
