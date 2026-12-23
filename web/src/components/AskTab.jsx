@@ -105,7 +105,8 @@ export default function AskTab({ matchId, balls = [], names = {} }) {
               maxLength={MAX_ASK}
               onChange={(e) => setText(e.target.value)}
               autoComplete="off"
-              aria-describedby="ask-count"
+              aria-describedby={error ? 'ask-count ask-error' : 'ask-count'}
+              aria-invalid={error ? 'true' : undefined}
               className="min-h-[44px] flex-1 rounded border-2 border-border bg-bg px-2"
             />
             <button
@@ -120,7 +121,7 @@ export default function AskTab({ matchId, balls = [], names = {} }) {
             {askCounterText(text)}
           </p>
           {error ? (
-            <div className="mt-2">
+            <div id="ask-error" className="mt-2">
               <StateView kind="error" heading="Could not get an answer">
                 {error}
               </StateView>

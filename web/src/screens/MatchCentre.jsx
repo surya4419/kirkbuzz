@@ -1,22 +1,27 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { createWsClient } from '../api/ws.js';
 import { createMatchStore } from '../store/matchStore.js';
 import { createAnnouncer } from '../store/announcer.js';
 import Announcer from '../components/Announcer.jsx';
-import AskTab from '../components/AskTab.jsx';
 import { mergeSummary, normaliseSummary } from '../components/askHelpers.js';
-import ChatTab from '../components/ChatTab.jsx';
 import { mergeChat } from '../components/chatHelpers.js';
 import LiveTab from '../components/LiveTab.jsx';
 import OverTape from '../components/OverTape.jsx';
-import PredictTab from '../components/PredictTab.jsx';
 import ScoreBlock from '../components/ScoreBlock.jsx';
-import ScorecardTab from '../components/ScorecardTab.jsx';
 import StateView from '../components/StateView.jsx';
+import { connectionKind } from '../components/stateKind.js';
 import Tabs from '../components/Tabs.jsx';
 import { isLiveBall, playerNames } from './matchCentreHelpers.js';
+
+// Live is the default tab and stays eager. The other tabs load on first open.
+const ScorecardTab = lazy(() => import('../components/ScorecardTab.jsx'));
+const PredictTab = lazy(() => import('../components/PredictTab.jsx'));
+const ChatTab = lazy(() => import('../components/ChatTab.jsx'));
+const AskTab = lazy(() => import('../components/AskTab.jsx'));
+
+const lazyPanel = (el) => <Suspense fallback={<StateView kind="loading" />}>{el}</Suspense>;
 
 function wsBase() {
   const { protocol, host } = window.location;
@@ -146,10 +151,10 @@ export default function MatchCentre() {
   const newest = balls[balls.length - 1];
   const panels = {
     live: <LiveTab balls={balls} names={names} summary={summary} />,
-    scorecard: <ScorecardTab state={data?.state} balls={balls} names={names} />,
-    predict: <PredictTab matchId={id} windowMsg={windowMsg} leaderboardMsg={leaderboardMsg} />,
-    chat: <ChatTab matchId={id} messages={chatMsgs} onMessages={addChat} />,
-    ask: <AskTab matchId={id} balls={balls} names={names} />,
+    scorecard: lazyPanel(<ScorecardTab state={data?.state} balls={balls} names={names} />),
+    predict: lazyPanel(<PredictTab matchId={id} windowMsg={windowMsg} leaderboardMsg={leaderboardMsg} />),
+    chat: lazyPanel(<ChatTab matchId={id} messages={chatMsgs} onMessages={addChat} />),
+    ask: lazyPanel(<AskTab matchId={id} balls={balls} names={names} />),
   };
 
 
@@ -162,11 +167,7 @@ export default function MatchCentre() {
       <ScoreBlock title={data?.match?.title} score={newest?.score ?? null} innings={newest?.innings ?? data?.state?.innings} />
       <OverTape balls={balls} />
       <div className="my-2" data-testid="connection">
-        {conn === 'connected' && caughtUp ? (
-          <StateView kind="caught-up" />
-        ) : conn !== 'connected' ? (
-          <StateView kind="reconnecting" />
-        ) : null}
+        {connectionKind(conn, caughtUp) ? <StateView kind={connectionKind(conn, caughtUp)} /> : null}
       </div>
       <Tabs panels={panels} active={tab} onChange={setTab} />
     </section>

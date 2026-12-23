@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/client.js';
 import { useAuth } from '../auth/AuthContext.jsx';
-import StateMessage from '../components/StateMessage.jsx';
+import StateView from '../components/StateView.jsx';
 
 const ACTIONS = [
   ['ball', 'Simulate ball'],
@@ -32,7 +32,7 @@ export default function Admin() {
 
   // Blocked state: no admin content is rendered for non-admins.
   if (!isAdmin) {
-    return <StateMessage kind="blocked" title="You need an admin account to view this" />;
+    return <StateView kind="blocked" />;
   }
 
   async function run(action) {

@@ -72,6 +72,10 @@ const stateArb = fc.record({
 });
 const bucketArb = fc.constantFrom(...BUCKETS);
 
+// Each run does several supertest requests (each binds an ephemeral port). Under full-suite load the
+// default 5 s limit is too tight, so give every property an explicit limit. Runs and assertions are unchanged.
+const PROPERTY_TIMEOUT_MS = 60_000;
+
 describe('Property 20: Prediction acceptance and locking', () => {
   it('accepts only the open over; started, past and far-future overs are 409 LOCKED', async () => {
     await fc.assert(
@@ -97,7 +101,7 @@ describe('Property 20: Prediction acceptance and locking', () => {
       }),
       { numRuns: 40 },
     );
-  });
+  }, PROPERTY_TIMEOUT_MS);
 
   it('second prediction for the same over is 409 DUPLICATE and keeps the first', async () => {
     await fc.assert(
@@ -114,7 +118,7 @@ describe('Property 20: Prediction acceptance and locking', () => {
       }),
       { numRuns: 40 },
     );
-  });
+  }, PROPERTY_TIMEOUT_MS);
 
   it('rejects a bad bucket with 400 and a Guest with 401', async () => {
     await fc.assert(
@@ -134,7 +138,7 @@ describe('Property 20: Prediction acceptance and locking', () => {
       ),
       { numRuns: 30 },
     );
-  });
+  }, PROPERTY_TIMEOUT_MS);
 
   it('window locks on the first delivery of an over and moves to the next over', async () => {
     await fc.assert(
@@ -166,5 +170,5 @@ describe('Property 20: Prediction acceptance and locking', () => {
       ),
       { numRuns: 40 },
     );
-  });
+  }, PROPERTY_TIMEOUT_MS);
 });

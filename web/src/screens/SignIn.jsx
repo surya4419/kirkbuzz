@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, fieldErrors } from '../api/client.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import Field from '../components/Field.jsx';
+import StateView from '../components/StateView.jsx';
+import { retrySeconds } from '../components/stateKind.js';
 
 export default function SignIn() {
   const { signIn } = useAuth();
@@ -12,24 +14,23 @@ export default function SignIn() {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [rateLimit, setRateLimit] = useState(null);
 
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
     setErrors({});
     setFormError(null);
+    setRateLimit(null);
     try {
       await signIn(email, password);
       navigate('/');
     } catch (err) {
       setErrors(fieldErrors(err));
-      if (err instanceof ApiError) {
-        setFormError(
-          err.code === 'RATE_LIMITED' && err.retryAfter
-            ? `Too many attempts. Try again in ${err.retryAfter} s.`
-            : err.message,
-        );
-      } else setFormError('Something went wrong');
+      if (err instanceof ApiError && (err.status === 429 || err.code === 'RATE_LIMITED')) {
+        setRateLimit(retrySeconds(err.retryAfter) ?? 0);
+      } else if (err instanceof ApiError) setFormError(err.message);
+      else setFormError('Something went wrong');
     } finally {
       setBusy(false);
     }
@@ -41,6 +42,11 @@ export default function SignIn() {
         Sign in
       </h1>
       <form onSubmit={submit} noValidate>
+        {rateLimit !== null ? (
+          <div className="mb-3">
+            <StateView kind="rate-limited" retryAfter={rateLimit || undefined} />
+          </div>
+        ) : null}
         {formError ? (
           <p role="alert" className="mb-3 text-wicket">
             {formError}

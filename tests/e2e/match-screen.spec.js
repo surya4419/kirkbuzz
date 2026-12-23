@@ -19,6 +19,8 @@ async function firstMatchId(request) {
 }
 
 const ballItems = (page) => page.locator('[data-testid="ball-list"] > li');
+// The Live tab renders at most the newest 200 balls, so the count can saturate. The newest seq keeps growing.
+const newestSeq = (page) => ballItems(page).last().getAttribute('data-seq').then(Number);
 
 async function openMatch(page, request, minBalls = 1) {
   const id = await firstMatchId(request);
@@ -41,15 +43,26 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
       await expect(block).toContainText(/\d+\/\d+/);
 
       // Make sure the page can scroll so stickiness is actually exercised.
-      await page.evaluate(() => {
-        const sec = document.querySelector('section[aria-labelledby="mc-h"]');
-        const spacer = document.createElement('div');
-        spacer.style.height = '1500px';
-        spacer.setAttribute('data-e2e-spacer', '1');
-        sec.appendChild(spacer);
-      });
-      await page.evaluate(() => window.scrollTo(0, 600));
-      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+      // The spacer is injected into React-owned DOM, so it is re-checked on every poll and the scroll is
+      // retried: a re-render of the match section between the injection and the scroll would otherwise
+      // leave the page too short to scroll.
+      await expect
+        .poll(
+          () =>
+            page.evaluate(() => {
+              const sec = document.querySelector('section[aria-labelledby="mc-h"]');
+              if (sec && !sec.querySelector('[data-e2e-spacer]')) {
+                const spacer = document.createElement('div');
+                spacer.style.height = '1500px';
+                spacer.setAttribute('data-e2e-spacer', '1');
+                sec.appendChild(spacer);
+              }
+              window.scrollTo(0, 600);
+              return window.scrollY;
+            }),
+          { timeout: 10_000 },
+        )
+        .toBeGreaterThan(300);
       const box = await block.boundingBox();
       expect(Math.abs(box.y)).toBeLessThanOrEqual(1);
 
@@ -159,15 +172,15 @@ test.describe('live tab controls', () => {
 
     // A short absence with a missed ball shows nothing.
     await setVis('hidden');
-    let before = await ballItems(page).count();
-    await expect.poll(() => ballItems(page).count(), { timeout: 20_000 }).toBeGreaterThan(before);
+    let before = await newestSeq(page);
+    await expect.poll(() => newestSeq(page), { timeout: 20_000 }).toBeGreaterThan(before);
     await setVis('visible');
     await expect(page.getByTestId('catch-up')).toHaveCount(0);
 
     // A 60 s absence with at least one missed ball shows the banner.
     await setVis('hidden');
-    before = await ballItems(page).count();
-    await expect.poll(() => ballItems(page).count(), { timeout: 20_000 }).toBeGreaterThan(before);
+    before = await newestSeq(page);
+    await expect.poll(() => newestSeq(page), { timeout: 20_000 }).toBeGreaterThan(before);
     await page.evaluate(() => (window.__skew += 61_000));
     await setVis('visible');
     const banner = page.getByTestId('catch-up');

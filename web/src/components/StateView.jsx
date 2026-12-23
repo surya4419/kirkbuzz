@@ -30,7 +30,8 @@ export default function StateView({ kind, heading, retryAfter, onRetry, children
   if (!s) return null;
   let text = heading ?? s.heading;
   if (kind === 'rate-limited' && heading == null) {
-    text = Number.isFinite(retryAfter) ? `Slow down. Try again in ${Math.ceil(retryAfter)} s` : 'Slow down. Try again shortly';
+    const secs = Math.ceil(Number(retryAfter));
+    text = retryAfter != null && Number.isFinite(secs) && secs > 0 ? `Slow down. Try again in ${secs} s` : 'Slow down. Try again shortly';
   }
   return (
     <div

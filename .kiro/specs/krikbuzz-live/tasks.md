@@ -464,28 +464,28 @@ Every checkpoint means the following, in order:
 - [x] 20. Checkpoint - Phase 7c complete
   - Run the full test suite and show the real console output with pass and fail counts. Ask real questions on the live link, open the proof view and check that a forecast question is refused. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 21. Phase 8: Polish
-  - [ ] 21.1 Implement reduced motion, theme control and focus polish
+- [x] 21. Phase 8: Polish
+  - [x] 21.1 Implement reduced motion, theme control and focus polish
     - Add a global `@media (prefers-reduced-motion: reduce)` rule that sets `animation: none; transition: none` and uses instant scroll, a theme toggle on the profile screen that persists the choice, and a final check that the tab order follows the visual order and every form input has a label with errors linked through `aria-describedby`
     - _Requirements: 15.5, 16.8, 16.9_
 
-  - [ ] 21.2 Wire the edge and error states everywhere
+  - [x] 21.2 Wire the edge and error states everywhere
     - Use the eight `StateView` states in every screen and tab with the correct triggers: loading on first fetch, empty with no balls or messages, error with a Retry button, reconnecting within 1 second, caught-up after the merge, locked, rate-limited with `Retry-After` seconds, and blocked for non-admin
     - _Requirements: 8.8, 8.9, 15.8, 15.9_
 
-  - [ ] 21.3 Apply performance changes
+  - [x] 21.3 Apply performance changes
     - Code-split routes and tabs with `React.lazy`, keep fonts self-hosted with `font-display: swap`, avoid re-rendering the full ball list on each ball, and bound the number of rendered balls
     - _Requirements: 15.2, 15.3_
 
-  - [ ] 21.4 Write accessibility checks with axe-core
+  - [x] 21.4 Write accessibility checks with axe-core
     - Add axe-core checks (landmarks, contrast, labels) to the Playwright suite. axe-core is outside the stated stack, so ask the user for approval before adding it (Req 20.4). If it is not approved, keep the manual contrast, landmark and label assertions only
     - _Requirements: 16.1, 16.7, 16.8, 19.4_
 
-  - [ ] 21.5 Write Playwright tests U1-U5 (full)
+  - [x] 21.5 Write Playwright tests U1-U5 (full)
     - Complete U1-U5 with the ID in each test name: all eight states, keyboard-only navigation, theme switch, reduced motion, reconnect and caught-up flow, and the full-flow mobile viewport pass
     - _Requirements: 8.8, 8.9, 15.1, 15.4, 15.9, 16.3, 16.4, 16.9, 19.4_
 
-- [ ] 22. Checkpoint - Phase 8 complete
+- [x] 22. Checkpoint - Phase 8 complete
   - Run the full test suite including all Playwright tests and show the real console output with pass and fail counts. Check keyboard use, reduced motion and both themes on the live link. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 23. Phase 9: PWA, push and extras

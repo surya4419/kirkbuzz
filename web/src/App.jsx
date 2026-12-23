@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link, NavLink, useLocation, useRoutes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthContext.jsx';
+import ThemeToggle from './components/ThemeToggle.jsx';
 import routes from './routes.jsx';
 
 function Shell() {
@@ -86,7 +87,12 @@ function Shell() {
         {element}
       </main>
       <footer className="border-t border-border p-3 text-ink-muted">
-        Krikbuzz Live. Simulated cricket, not real matches.
+        <p>Krikbuzz Live. Simulated cricket, not real matches.</p>
+        {user ? null : (
+          <div className="mt-2">
+            <ThemeToggle name="theme-footer" />
+          </div>
+        )}
       </footer>
     </div>
   );

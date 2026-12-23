@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client.js';
-import StateMessage from '../components/StateMessage.jsx';
+import StateView from '../components/StateView.jsx';
 
 export default function MatchList() {
   const [status, setStatus] = useState('loading');
@@ -30,17 +30,14 @@ export default function MatchList() {
       <h1 id="ml-h" className="mb-3 font-display text-2xl font-bold">
         Matches
       </h1>
-      {status === 'loading' ? <StateMessage kind="loading" title="Loading matches…" /> : null}
+      {status === 'loading' ? <StateView kind="loading" heading="Loading matches…" /> : null}
       {status === 'error' ? (
-        <StateMessage kind="error" title="Could not load matches">
+        <StateView kind="error" heading="Could not load matches" onRetry={() => setAttempt((n) => n + 1)}>
           <p>{error?.message}</p>
-          <button type="button" onClick={() => setAttempt((n) => n + 1)} className="mt-2 underline">
-            Try again
-          </button>
-        </StateMessage>
+        </StateView>
       ) : null}
       {status === 'ready' && matches.length === 0 ? (
-        <StateMessage kind="empty" title="No matches yet" />
+        <StateView kind="empty" heading="No matches yet" />
       ) : null}
       {status === 'ready' && matches.length > 0 ? (
         <ul className="space-y-2">

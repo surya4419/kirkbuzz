@@ -1,11 +1,44 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { chipAriaLabel, chipKind, chipLabel } from './ballChip.js';
 import StateView from './StateView.jsx';
 import SummaryCard from './SummaryCard.jsx';
 import { catchUpInfo, catchUpText, newBallsCount, newBallsLabel, shouldAutoScroll, showAiLabel } from '../screens/matchCentreHelpers.js';
 
+/** Most recent balls rendered in the Live tab. The store keeps every ball. */
+export const MAX_RENDERED_BALLS = 200;
+
+const NO_NAMES = Object.freeze({});
+
+/** One ball row. Memoised: a row re-renders only when its ball object or the names map changes. */
+const BallRow = memo(function BallRow({ ball: b, names }) {
+  const kind = chipKind(b);
+  return (
+    <li data-seq={b.seq} className="flex items-start gap-3 rounded border border-border bg-surface p-2">
+      <span
+        role="img"
+        aria-label={chipAriaLabel(b)}
+        data-chip={kind}
+        className="inline-flex h-10 min-w-[2.5rem] items-center justify-center rounded-full border-2 border-ink px-2 font-score text-lg"
+      >
+        <span aria-hidden="true">{chipLabel(b)}</span>
+      </span>
+      <div className="flex-1">
+        <p className="text-sm text-ink-muted">
+          {b.over}.{b.ball} · {names[b.bowler] ?? b.bowler} to {names[b.batter] ?? b.batter}
+        </p>
+        <p>
+          {b.commentary}
+          {showAiLabel(b) ? (
+            <span className="ml-2 rounded border border-accent px-1 text-xs font-bold text-accent">AI</span>
+          ) : null}
+        </p>
+      </div>
+    </li>
+  );
+});
+
 /** Live tab: ball list, "N new balls" control and "Catch me up" banner. */
-export default function LiveTab({ balls, names = {}, summary = null }) {
+export default function LiveTab({ balls, names = NO_NAMES, summary = null }) {
   const listRef = useRef(null);
   const following = useRef(true);
   const [seenSeq, setSeenSeq] = useState(0);
@@ -64,6 +97,8 @@ export default function LiveTab({ balls, names = {}, summary = null }) {
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
+  const visible = useMemo(() => (balls.length > MAX_RENDERED_BALLS ? balls.slice(-MAX_RENDERED_BALLS) : balls), [balls]);
+
   const unseen = newBallsCount(lastSeq, seenSeq);
 
   if (balls.length === 0) {
@@ -95,34 +130,13 @@ export default function LiveTab({ balls, names = {}, summary = null }) {
         ref={listRef}
         onScroll={onScroll}
         aria-label="Ball by ball"
+        tabIndex={0}
         data-testid="ball-list"
         className="max-h-[60vh] space-y-2 overflow-y-auto"
       >
-        {balls.map((b) => {
-          const kind = chipKind(b);
-          return (
-            <li key={b.seq} data-seq={b.seq} className="flex items-start gap-3 rounded border border-border bg-surface p-2">
-              <span
-                aria-label={chipAriaLabel(b)}
-                data-chip={kind}
-                className="inline-flex h-10 min-w-[2.5rem] items-center justify-center rounded-full border-2 border-ink px-2 font-score text-lg"
-              >
-                <span aria-hidden="true">{chipLabel(b)}</span>
-              </span>
-              <div className="flex-1">
-                <p className="text-sm text-ink-muted">
-                  {b.over}.{b.ball} · {names[b.bowler] ?? b.bowler} to {names[b.batter] ?? b.batter}
-                </p>
-                <p>
-                  {b.commentary}
-                  {showAiLabel(b) ? (
-                    <span className="ml-2 rounded border border-accent px-1 text-xs font-bold text-accent">AI</span>
-                  ) : null}
-                </p>
-              </div>
-            </li>
-          );
-        })}
+        {visible.map((b) => (
+          <BallRow key={b.seq} ball={b} names={names} />
+        ))}
       </ol>
       {unseen > 0 ? (
         <button

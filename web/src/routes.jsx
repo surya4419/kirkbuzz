@@ -1,18 +1,24 @@
+import { lazy, Suspense } from 'react';
+import StateView from './components/StateView.jsx';
 import MatchList from './screens/MatchList.jsx';
-import MatchCentre from './screens/MatchCentre.jsx';
-import SignIn from './screens/SignIn.jsx';
-import SignUp from './screens/SignUp.jsx';
-import Profile from './screens/Profile.jsx';
-import Admin from './screens/Admin.jsx';
 import NotFound from './screens/NotFound.jsx';
+
+// The match list is the landing route and NotFound is tiny, so both stay eager. The rest load on demand.
+const MatchCentre = lazy(() => import('./screens/MatchCentre.jsx'));
+const SignIn = lazy(() => import('./screens/SignIn.jsx'));
+const SignUp = lazy(() => import('./screens/SignUp.jsx'));
+const Profile = lazy(() => import('./screens/Profile.jsx'));
+const Admin = lazy(() => import('./screens/Admin.jsx'));
+
+const lazyEl = (el) => <Suspense fallback={<StateView kind="loading" />}>{el}</Suspense>;
 
 const routes = [
   { path: '/', element: <MatchList /> },
-  { path: '/matches/:id', element: <MatchCentre /> },
-  { path: '/signin', element: <SignIn /> },
-  { path: '/signup', element: <SignUp /> },
-  { path: '/profile', element: <Profile /> },
-  { path: '/admin', element: <Admin /> },
+  { path: '/matches/:id', element: lazyEl(<MatchCentre />) },
+  { path: '/signin', element: lazyEl(<SignIn />) },
+  { path: '/signup', element: lazyEl(<SignUp />) },
+  { path: '/profile', element: lazyEl(<Profile />) },
+  { path: '/admin', element: lazyEl(<Admin />) },
   { path: '*', element: <NotFound /> },
 ];
 

@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
-import StateMessage from '../components/StateMessage.jsx';
+import StateView from '../components/StateView.jsx';
+import ThemeToggle from '../components/ThemeToggle.jsx';
 
 export default function Profile() {
   const { user, signOut } = useAuth();
@@ -8,11 +9,11 @@ export default function Profile() {
 
   if (!user) {
     return (
-      <StateMessage kind="blocked" title="Sign in to see your profile">
+      <StateView kind="blocked" heading="Sign in to see your profile">
         <Link to="/signin" className="underline">
           Go to sign in
         </Link>
-      </StateMessage>
+      </StateView>
     );
   }
 
@@ -31,6 +32,9 @@ export default function Profile() {
         <dt className="text-ink-muted">Points</dt>
         <dd>{user.points ?? 0}</dd>
       </dl>
+      <div className="mb-4">
+        <ThemeToggle name="theme-profile" />
+      </div>
       <button
         type="button"
         onClick={() => {

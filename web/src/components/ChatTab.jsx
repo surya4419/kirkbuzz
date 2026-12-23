@@ -94,7 +94,8 @@ export default function ChatTab({ matchId, messages, onMessages }) {
               maxLength={MAX_CHAT}
               onChange={(e) => setText(e.target.value)}
               autoComplete="off"
-              aria-describedby="chat-count"
+              aria-describedby={error ? 'chat-count chat-error' : 'chat-count'}
+              aria-invalid={error ? 'true' : undefined}
               className="min-h-[44px] flex-1 rounded border-2 border-border bg-bg px-2"
             />
             <button
@@ -109,7 +110,7 @@ export default function ChatTab({ matchId, messages, onMessages }) {
             {counterText(text)}
           </p>
           {error ? (
-            <p role="alert" className="mt-1 text-wicket">
+            <p id="chat-error" role="alert" className="mt-1 text-wicket">
               {error}
             </p>
           ) : null}
