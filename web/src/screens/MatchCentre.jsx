@@ -13,7 +13,7 @@ import ScoreBlock from '../components/ScoreBlock.jsx';
 import StateView from '../components/StateView.jsx';
 import { connectionKind } from '../components/stateKind.js';
 import Tabs from '../components/Tabs.jsx';
-import { currentCycleBalls, isLiveBall, playerNames, startSeqFor } from './matchCentreHelpers.js';
+import { currentCycleBalls, isLiveBall, startSeqFor } from './matchCentreHelpers.js';
 import { isOffline, offlineMessage } from './offlineHelpers.js';
 
 // Live is the default tab and stays eager. The other tabs load on first open.
@@ -114,13 +114,14 @@ export default function MatchCentre() {
     setBalls([]);
     setCaughtUp(false);
     let announced = 0;
+    let preloading = false; // balls fetched on page load are history: show them, do not announce them
     const unsub = store.subscribe(() => {
       const all = store.balls;
       setBalls(all);
       for (const b of all) {
         if (b.seq > announced) {
           announced = b.seq;
-          if (isLiveBall(b)) announcer.push(b);
+          if (!preloading && isLiveBall(b)) announcer.push(b);
         }
       }
     });
@@ -139,7 +140,10 @@ export default function MatchCentre() {
     });
     api(`/matches/${encodeURIComponent(id)}/balls?since=${startSeq}`)
       .then((d) => {
-        if (!cancelled && Array.isArray(d?.balls)) store.merge(d.balls);
+        if (cancelled || !Array.isArray(d?.balls)) return;
+        preloading = true;
+        store.merge(d.balls);
+        preloading = false;
       })
       .catch(() => {}) // the socket replays from startSeq instead
       .finally(() => {
@@ -165,8 +169,18 @@ export default function MatchCentre() {
     return () => ctl.abort();
   }, [tab, lastSeq, id, status]);
 
+  // Refresh the snapshot (scorecard, result) when an innings or cycle changes.
+  const phase = balls.length ? `${balls[balls.length - 1].cycle}:${balls[balls.length - 1].innings}` : '';
+  useEffect(() => {
+    if (status !== 'ready' || !phase) return undefined;
+    const ctl = new AbortController();
+    api(`/matches/${encodeURIComponent(id)}`, { signal: ctl.signal })
+      .then((d) => setData(d))
+      .catch(() => {});
+    return () => ctl.abort();
+  }, [phase, id, status]);
+
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
-  const names = useMemo(() => playerNames(data?.squads), [data?.squads]);
 
   if (status === 'loading') return <StateView kind="loading" />;
   if (status === 'error' && isOffline({ onLine: online, networkError: error?.status === 0 })) {
@@ -198,21 +212,29 @@ export default function MatchCentre() {
     hasScorecard: data != null,
     lastUpdated: cachedAt ?? fetchedAt,
   });
-  const newest = balls[balls.length - 1];
   const shown = currentCycleBalls(balls);
+  const newest = shown[shown.length - 1];
+  const match = data?.match;
+  const title = match?.teamA && match?.teamB ? `${match.teamA} vs ${match.teamB}` : id;
+  const sameCycle = newest == null || data?.cycle == null || newest.cycle === data.cycle;
+  const innings = sameCycle ? data?.innings ?? [] : [];
+  const battingTeam = newest
+    ? innings.find((i) => i.innings === newest.innings)?.battingTeam ?? (newest.innings === 1 ? match?.teamA : match?.teamB)
+    : null;
+  const result = sameCycle ? data?.result ?? null : null;
   const panels = {
-    live: <LiveTab balls={shown} names={names} summary={summary} />,
-    scorecard: lazyPanel(<ScorecardTab state={data?.state} balls={shown} names={names} />),
+    live: <LiveTab balls={shown} summary={summary} />,
+    scorecard: lazyPanel(<ScorecardTab innings={innings} balls={shown} result={result} />),
     predict: lazyPanel(<PredictTab matchId={id} windowMsg={windowMsg} leaderboardMsg={leaderboardMsg} />),
     chat: lazyPanel(<ChatTab matchId={id} messages={chatMsgs} onMessages={addChat} />),
-    ask: lazyPanel(<AskTab matchId={id} balls={shown} names={names} />),
+    ask: lazyPanel(<AskTab matchId={id} balls={shown} />),
   };
 
 
   return (
     <section aria-labelledby="mc-h">
       <h1 id="mc-h" className="mb-3 font-display text-2xl font-bold">
-        {data?.match?.title ?? id}
+        {title}
       </h1>
       <Announcer announcer={announcer} />
       {offlineText ? (
@@ -220,7 +242,7 @@ export default function MatchCentre() {
           <StateView kind="reconnecting" heading={offlineText} />
         </div>
       ) : null}
-      <ScoreBlock title={data?.match?.title} score={newest?.score ?? null} innings={newest?.innings ?? data?.state?.innings} />
+      <ScoreBlock balls={shown} battingTeam={battingTeam} result={result} />
       <OverTape balls={shown} />
       <div className="my-2" data-testid="connection">
         {connectionKind(conn, caughtUp) ? <StateView kind={connectionKind(conn, caughtUp)} /> : null}

@@ -14,8 +14,8 @@ const op = fc.oneof(
 
 describe('Property 19: Presence', () => {
   /** **Validates: Requirements 8.11** */
-  it('Property 19: someoneWatching is true iff any connected socket is visible', () => {
-    fc.assert(
+  it('Property 19: someoneWatching is true iff any connected socket is visible', async () => {
+    await fc.assert(
       fc.property(fc.array(op, { maxLength: 60 }), (ops) => {
         const p = createPresence();
         const socks = Array.from({ length: 6 }, () => ({}));

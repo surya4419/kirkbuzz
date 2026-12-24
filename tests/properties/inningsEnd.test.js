@@ -11,8 +11,8 @@ const shouldEnd = (s) =>
 describe('innings end properties', () => {
   // Feature: krikbuzz-live, Property 6: Innings ends exactly on its terminal conditions
   // **Validates: Requirements 2.12, 2.14**
-  it('Property 6: Innings ends exactly on its terminal conditions', () => {
-    fc.assert(
+  it('Property 6: Innings ends exactly on its terminal conditions', async () => {
+    await fc.assert(
       fc.property(
         arbInitialState,
         fc.array(arbOutcome, { minLength: 1, maxLength: 400 }),

@@ -24,14 +24,12 @@ export default function Profile() {
         Profile
       </h1>
       <dl className="mb-4 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
-        <dt className="text-ink-muted">Display name</dt>
-        <dd>{user.displayName}</dd>
+        <dt className="text-ink-muted">Name</dt>
+        <dd>{user.name}</dd>
         <dt className="text-ink-muted">Email</dt>
         <dd>{user.email}</dd>
         <dt className="text-ink-muted">Role</dt>
         <dd>{user.role}</dd>
-        <dt className="text-ink-muted">Points</dt>
-        <dd>{user.points ?? 0}</dd>
       </dl>
       <div className="mb-4">
         <ThemeToggle name="theme-profile" />

@@ -15,7 +15,7 @@ function makeApp() {
       return rows.get(String(email).toLowerCase()) ?? null;
     },
     async create(doc) {
-      const row = { ...doc, id: `u${++n}`, points: 0 };
+      const row = { ...doc, id: `u${++n}` };
       rows.set(doc.email, row);
       return row;
     },
@@ -38,23 +38,23 @@ describe('Property 34: Signup, role and public user shape', () => {
     await fc.assert(
       fc.asyncProperty(emailArb, passwordArb, roleArb, async (email, password, role) => {
         const { app, rows } = makeApp();
-        const body = { email, password, ...(role === undefined ? {} : { role }) };
+        const body = { email, password, name: 'Fan', ...(role === undefined ? {} : { role }) };
         const res = await request(app).post('/api/auth/signup').send(body);
         expect(res.status).toBe(201);
         expect(res.body.user.role).toBe('fan');
         expect(rows.get(email.toLowerCase()).role).toBe('fan');
         expect(typeof res.body.token).toBe('string');
         expect(JSON.stringify(res.body)).not.toMatch(/passwordHash/i);
-        expect(Object.keys(res.body.user).sort()).toEqual(['displayName', 'email', 'id', 'points', 'role']);
+        expect(Object.keys(res.body.user).sort()).toEqual(['email', 'id', 'name', 'role']);
       }),
       { numRuns: 25 },
     );
   });
 
-  it('toPublicUser never exposes passwordHash and clamps role', () => {
-    fc.assert(
+  it('toPublicUser never exposes passwordHash and clamps role', async () => {
+    await fc.assert(
       fc.property(fc.string(), fc.string(), fc.string(), (hash, email, role) => {
-        const pub = toPublicUser({ id: 'x', email, passwordHash: hash, role, displayName: 'd', points: 1, extra: 1 });
+        const pub = toPublicUser({ id: 'x', email, passwordHash: hash, role, name: 'd', points: 1, extra: 1 });
         expect(pub).not.toHaveProperty('passwordHash');
         expect(pub).not.toHaveProperty('extra');
         expect(['fan', 'admin']).toContain(pub.role);
@@ -81,7 +81,7 @@ describe('Property 34: Signup, role and public user shape', () => {
         passwordArb,
         async (badEmailCase, be, bp, goodEmail, goodPw) => {
           const { app, rows } = makeApp();
-          const body = badEmailCase ? { email: be, password: goodPw } : { email: goodEmail, password: bp };
+          const body = badEmailCase ? { email: be, password: goodPw, name: 'Fan' } : { email: goodEmail, password: bp, name: 'Fan' };
           const res = await request(app).post('/api/auth/signup').send(body);
           expect(res.status).toBe(400);
           expect(JSON.stringify(res.body)).not.toMatch(/passwordHash/i);
@@ -97,7 +97,7 @@ describe('Property 34: Signup, role and public user shape', () => {
     for (const [i, len] of [8, 72].entries()) {
       const res = await request(app)
         .post('/api/auth/signup')
-        .send({ email: `b${i}@x.com`, password: 'p'.repeat(len) });
+        .send({ email: `b${i}@x.com`, password: 'p'.repeat(len), name: 'Fan' });
       expect(res.status).toBe(201);
     }
   });
@@ -106,10 +106,10 @@ describe('Property 34: Signup, role and public user shape', () => {
     await fc.assert(
       fc.asyncProperty(emailArb, passwordArb, fc.array(fc.boolean(), { minLength: 40, maxLength: 40 }), async (email, pw, flips) => {
         const { app, rows } = makeApp();
-        const first = await request(app).post('/api/auth/signup').send({ email, password: pw });
+        const first = await request(app).post('/api/auth/signup').send({ email, password: pw, name: 'Fan' });
         expect(first.status).toBe(201);
         const mixed = [...email].map((c, i) => (flips[i % flips.length] ? c.toUpperCase() : c)).join('');
-        const second = await request(app).post('/api/auth/signup').send({ email: mixed, password: pw });
+        const second = await request(app).post('/api/auth/signup').send({ email: mixed, password: pw, name: 'Fan' });
         expect(second.status).toBe(409);
         expect(second.body.error?.code ?? second.body.code).toBe('EMAIL_TAKEN');
         expect(rows.size).toBe(1);

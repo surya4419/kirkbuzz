@@ -43,16 +43,14 @@ describe('first load starts at the current cycle', () => {
     expect(await store.firstSeqOfCycle('demo', 9)).toBeNull();
   });
 
-  it('GET /matches/:id includes lastSeq, cycle and cycleStartSeq from the feed', async () => {
+  it('GET /matches/:id includes lastSeq, cycle and cycleStartSeq from the snapshot', async () => {
     const match = { id: 'demo' };
     const app = createApp({
       webDist: '.',
       apiRouters: [
         matchesRouter({
           matches: { list: () => [match], findById: (id) => (id === 'demo' ? match : null) },
-          players: { listForMatch: () => [] },
-          simulator: { peek: () => null },
-          feed: { info: async () => ({ lastSeq: 900, cycle: 4, cycleStartSeq: 801 }) },
+          snapshot: async () => ({ lastSeq: 900, cycle: 4, cycleStartSeq: 801 }),
         }),
       ],
     });

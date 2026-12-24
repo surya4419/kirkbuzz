@@ -21,7 +21,7 @@ async function signUp(page, tag) {
   await page.goto('/signup');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel(/^Password/).fill('correct-horse-9');
-  await page.getByLabel(/^Display name/).fill('E2E Fan');
+  await page.getByLabel(/^Name/).fill('E2E Fan');
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible({ timeout: T });
 }
@@ -158,7 +158,8 @@ test.describe('theme and motion', () => {
     // Loading skeleton uses animate-pulse; check it while the fetch is held, then a chip/button after load.
     await page.route('**/api/matches', async (route) => {
       await new Promise((r) => setTimeout(r, 1500));
-      await route.continue();
+      // The test may navigate on before the held request resumes; that is fine.
+      await route.continue().catch(() => {});
     });
     await page.goto('/');
     const loading = state(page, 'loading');
@@ -289,18 +290,21 @@ test.describe('announcer', () => {
       }).observe(el, { childList: true, characterData: true, subtree: true });
     });
 
+    // The client starts at the newest preloaded ball, so the stub continues from there.
+    const rows = page.locator('[data-testid="ball-list"] > li[data-seq]');
+    const last = (await rows.count()) ? Number(await rows.last().getAttribute('data-seq')) : 0;
     const now = new Date().toISOString();
     const base = {
-      type: 'ball', matchId: id, cycle: 0, innings: 1, over: 3, delivery: 1, legal: true,
+      type: 'ball', matchId: id, cycle: 0, innings: 1, over: 4, delivery: 1, legal: true, // over 4 (1-based) reads 3.x
       batter: 'a', nonStriker: 'b', bowler: 'c', extras: 0, extraType: null, totalRuns: 0,
       dismissal: null, commentary: 'stub', commentarySource: 'template', timestamp: now,
     };
     const score = (runs, wickets) => ({ runs, wickets, overs: '3.6', runRate: 1, target: null });
     const burst = [
-      { ...base, seq: 1, ball: 3, runs: 0, wicket: true, dismissal: 'bowled', score: score(20, 1) },
-      { ...base, seq: 2, ball: 4, runs: 4, wicket: false, score: score(24, 1) },
-      { ...base, seq: 3, ball: 5, runs: 6, wicket: false, score: score(30, 1) },
-      { ...base, seq: 4, ball: 6, runs: 0, wicket: false, score: score(30, 1) },
+      { ...base, seq: last + 1, ball: 3, runs: 0, wicket: true, dismissal: { type: 'bowled', player: 'a' }, score: score(20, 1) },
+      { ...base, seq: last + 2, ball: 4, runs: 4, wicket: false, score: score(24, 1) },
+      { ...base, seq: last + 3, ball: 5, runs: 6, wicket: false, score: score(30, 1) },
+      { ...base, seq: last + 4, ball: 6, runs: 0, wicket: false, score: score(30, 1) },
     ];
     for (const b of burst) sock.send(JSON.stringify(b));
 

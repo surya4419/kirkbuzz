@@ -43,7 +43,7 @@ describe('persist before broadcast', () => {
         fc.array(
           fc.record({
             fail: fc.boolean(),
-            action: fc.constantFrom('ball', 'wicket', 'boundary'),
+            action: fc.constantFrom('step', 'wicket'),
           }),
           { minLength: 1, maxLength: 40 },
         ),

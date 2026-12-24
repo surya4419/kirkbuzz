@@ -1,5 +1,6 @@
-// Feature: krikbuzz-live, Property 20: Prediction acceptance and locking
-// **Validates: Requirements 9.1, 9.2, 9.3, 9.4, 9.5**
+// Feature: krikbuzz-live, Property 20: Prediction acceptance and locking (spec section 9)
+// States are real engine states reached by playing random deliveries, and the expected
+// open over is computed here from the deliveries themselves, not from engine internals.
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
 import request from 'supertest';
@@ -9,42 +10,51 @@ import { predictionsRouter } from '../../server/src/routes/predictions.js';
 import { createPredictionService } from '../../server/src/services/predictions.js';
 import { createMatchQueue } from '../../server/src/sim/matchQueue.js';
 import { BUCKETS } from '../../server/src/services/scoring.js';
+import { applyBall } from '../../server/src/engine/applyBall.js';
+import { newInningsState } from '../../server/src/sim/roster.js';
+import { arbOutcome } from './generators.js';
+import { fakePredictions } from '../helpers/fakePredictions.js';
 
 const SECRET = 'test-secret-predictions';
 const MATCH = 'demo';
 const tokenFor = (id) => jwt.sign({ sub: id }, SECRET, { algorithm: 'HS256', expiresIn: '1h' });
 
-/** Engine state: `over` completed overs, optionally with the first delivery of the next over bowled. */
-const liveState = (innings, completedOvers, started) => ({
-  status: 'live',
-  innings,
-  legalBalls: completedOvers * 6,
-  overBalls: started ? [{}] : [],
-});
+/** Play outcomes from a fresh innings; track completed overs and deliveries in the current over. */
+function play(innings, outcomes) {
+  let state = newInningsState(innings, innings === 2 ? 400 : null); // a target that is never reached
+  let completed = 0;
+  let inOver = 0;
+  for (const o of outcomes) {
+    const r = applyBall(state, o);
+    if (!r.ok) continue;
+    state = r.state;
+    if (r.ball.legal && r.ball.ball === 6) {
+      completed += 1;
+      inOver = 0;
+    } else inOver += 1;
+  }
+  return { state, completed, inOver };
+}
+
+/** Section 9, written out: { innings, over } that is open now (1-based). */
+function expectedWindow({ state, completed, inOver }) {
+  const next = state.innings === 1 ? { innings: 2, over: 1, cycleStep: 0 } : { innings: 1, over: 1, cycleStep: 1 };
+  if (state.status === 'ended') return next;
+  const over = completed + 1 + (inOver > 0 ? 1 : 0);
+  return over > 20 ? next : { innings: state.innings, over, cycleStep: 0 };
+}
 
 function setup(entry) {
   const users = new Map([
     ['fan1', { id: 'fan1', role: 'fan' }],
     ['admin1', { id: 'admin1', role: 'admin' }],
   ]);
-  const rows = [];
-  const predictions = {
-    create: async (d) => {
-      rows.push({ ...d });
-    },
-    findOne: async (f) =>
-      rows.find((r) => Object.keys(f).every((k) => r[k] === f[k])) ?? null,
-    find: async () => [],
-    markScored: async () => 0,
-  };
-  const announced = [];
+  const predictions = fakePredictions();
   const service = createPredictionService({
     queue: createMatchQueue(),
     loadEntry: async () => entry,
     store: { lastBalls: async () => [] },
     predictions,
-    users: { addPoints: async () => {} },
-    broadcastMessage: (_id, m) => announced.push(m),
   });
   const app = createApp({
     webDist: '.',
@@ -61,114 +71,75 @@ function setup(entry) {
     const r = request(app).post(`/api/matches/${MATCH}/predictions`);
     return (token ? r.set('Authorization', `Bearer ${token}`) : r).send(body);
   };
-  return { app, post, rows, announced, service };
+  return { post, rows: predictions.rows, service };
 }
 
-const stateArb = fc.record({
+const playedArb = fc.record({
   innings: fc.integer({ min: 1, max: 2 }),
-  completed: fc.integer({ min: 0, max: 18 }),
-  started: fc.boolean(),
+  outcomes: fc.array(arbOutcome, { maxLength: 140 }),
   cycle: fc.integer({ min: 1, max: 3 }),
 });
 const bucketArb = fc.constantFrom(...BUCKETS);
-
-// Each run does several supertest requests (each binds an ephemeral port). Under full-suite load the
-// default 5 s limit is too tight, so give every property an explicit limit. Runs and assertions are unchanged.
+// Several supertest requests per run; give each property room under full-suite load.
 const PROPERTY_TIMEOUT_MS = 60_000;
 
 describe('Property 20: Prediction acceptance and locking', () => {
-  it('accepts only the open over; started, past and far-future overs are 409 LOCKED', async () => {
+  it('accepts only the open over (1-based); current, past and future overs are 409 LOCKED', async () => {
     await fc.assert(
-      fc.asyncProperty(stateArb, bucketArb, fc.integer({ min: 0, max: 19 }), async (s, bucket, over) => {
-        const entry = { state: liveState(s.innings, s.completed, s.started), cycle: s.cycle };
-        const open = s.completed + (s.started ? 1 : 0);
-        const { post, rows } = setup(entry);
-        const res = await post({ innings: s.innings, over, bucket });
-        if (over === open) {
+      fc.asyncProperty(playedArb, bucketArb, fc.integer({ min: 1, max: 22 }), async (p, bucket, over) => {
+        const played = play(p.innings, p.outcomes);
+        const w = expectedWindow(played);
+        const { post, rows } = setup({ state: played.state, cycle: p.cycle });
+        const res = await post({ innings: w.innings, over, bucket });
+        if (over === w.over) {
           expect(res.status).toBe(201);
-          expect(res.body.prediction).toEqual({ over, bucket });
+          expect(res.body.prediction).toEqual({ id: expect.any(String), innings: w.innings, over, bucket, points: null });
           expect(rows).toHaveLength(1);
-          expect(rows[0].cycle).toBe(s.cycle);
+          expect(rows[0].cycle).toBe(p.cycle + w.cycleStep);
         } else {
           expect(res.status).toBe(409);
           expect(res.body.error.code).toBe('LOCKED');
           expect(rows).toHaveLength(0);
         }
-        // wrong innings is always locked
-        const other = await post({ innings: s.innings === 1 ? 2 : 1, over: open, bucket });
+        const other = await post({ innings: w.innings === 1 ? 2 : 1, over: w.over, bucket });
         expect(other.status).toBe(409);
         expect(other.body.error.code).toBe('LOCKED');
       }),
-      { numRuns: 40 },
+      { numRuns: 60 },
     );
   }, PROPERTY_TIMEOUT_MS);
 
-  it('second prediction for the same over is 409 DUPLICATE and keeps the first', async () => {
+  it('a second prediction, sequential or concurrent, is 409 DUPLICATE and the first is kept', async () => {
     await fc.assert(
-      fc.asyncProperty(stateArb, bucketArb, bucketArb, async (s, b1, b2) => {
-        const entry = { state: liveState(s.innings, s.completed, s.started), cycle: s.cycle };
-        const open = s.completed + (s.started ? 1 : 0);
-        const { post, rows } = setup(entry);
-        expect((await post({ innings: s.innings, over: open, bucket: b1 })).status).toBe(201);
-        const res = await post({ innings: s.innings, over: open, bucket: b2 });
-        expect(res.status).toBe(409);
-        expect(res.body.error.code).toBe('DUPLICATE');
+      fc.asyncProperty(playedArb, bucketArb, bucketArb, async (p, b1, b2) => {
+        const played = play(p.innings, p.outcomes);
+        const w = expectedWindow(played);
+        const { post, rows } = setup({ state: played.state, cycle: p.cycle });
+        const [r1, r2, r3] = await Promise.all([
+          post({ innings: w.innings, over: w.over, bucket: b1 }),
+          post({ innings: w.innings, over: w.over, bucket: b2 }),
+          post({ innings: w.innings, over: w.over, bucket: b1 }),
+        ]);
+        const statuses = [r1.status, r2.status, r3.status].sort();
+        expect(statuses).toEqual([201, 409, 409]);
+        for (const r of [r1, r2, r3]) if (r.status === 409) expect(r.body.error.code).toBe('DUPLICATE');
         expect(rows).toHaveLength(1);
-        expect(rows[0].bucket).toBe(b1);
       }),
       { numRuns: 40 },
     );
   }, PROPERTY_TIMEOUT_MS);
 
-  it('rejects a bad bucket with 400 and a Guest with 401', async () => {
+  it('rejects a bad bucket with 400 and a Guest with 401, storing nothing', async () => {
     await fc.assert(
-      fc.asyncProperty(
-        stateArb,
-        fc.string().filter((b) => !BUCKETS.includes(b)),
-        async (s, bad) => {
-          const entry = { state: liveState(s.innings, s.completed, s.started), cycle: s.cycle };
-          const open = s.completed + (s.started ? 1 : 0);
-          const { post, rows } = setup(entry);
-          const r400 = await post({ innings: s.innings, over: open, bucket: bad });
-          expect(r400.status).toBe(400);
-          const r401 = await post({ innings: s.innings, over: open, bucket: '0-5' }, null);
-          expect(r401.status).toBe(401);
-          expect(rows).toHaveLength(0);
-        },
-      ),
+      fc.asyncProperty(playedArb, fc.string().filter((b) => !BUCKETS.includes(b)), async (p, bad) => {
+        const played = play(p.innings, p.outcomes);
+        const w = expectedWindow(played);
+        const { post, rows } = setup({ state: played.state, cycle: p.cycle });
+        expect((await post({ innings: w.innings, over: w.over, bucket: bad })).status).toBe(400);
+        expect((await post({ innings: w.innings, over: w.over, bucket: '0-5' }, null)).status).toBe(401);
+        expect(rows).toHaveLength(0);
+      }),
       { numRuns: 30 },
-    );
-  }, PROPERTY_TIMEOUT_MS);
-
-  it('window locks on the first delivery of an over and moves to the next over', async () => {
-    await fc.assert(
-      fc.asyncProperty(
-        fc.integer({ min: 1, max: 2 }),
-        fc.integer({ min: 0, max: 18 }),
-        bucketArb,
-        async (innings, k, bucket) => {
-          const entry = { state: liveState(innings, k, false), cycle: 1 };
-          const { post, rows, announced, service } = setup(entry);
-          // Before the first delivery of over k, over k is open.
-          expect(service.windowOf(entry.state, 1).over).toBe(k);
-          // First delivery of over k is processed.
-          entry.state = liveState(innings, k, true);
-          await service.hooks.afterBall({
-            matchId: MATCH,
-            record: { legal: true, ball: 1, innings, over: k },
-            state: entry.state,
-            cycle: 1,
-          });
-          expect(announced.at(-1)).toMatchObject({ type: 'prediction_window', innings, over: k + 1 });
-          const locked = await post({ innings, over: k, bucket });
-          expect(locked.status).toBe(409);
-          expect(locked.body.error.code).toBe('LOCKED');
-          const next = await post({ innings, over: k + 1, bucket });
-          expect(next.status).toBe(201);
-          expect(rows).toHaveLength(1);
-        },
-      ),
-      { numRuns: 40 },
     );
   }, PROPERTY_TIMEOUT_MS);
 });

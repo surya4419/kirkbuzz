@@ -3,6 +3,11 @@
 // `source` is injectable: anything with find(filter).sort(spec).limit(n).lean().
 // Filters used are equality only ({ matchId, cycle }); the rest is computed here.
 import { Ball } from '../../models/index.js';
+import { dismissalType } from '../../sim/record.js';
+
+const bowlerWicket = (b) => b.wicket && dismissalType(b) !== 'runout';
+// A ball the batter faced: everything except a wide.
+const faced = (b) => b.extraType !== 'wide';
 
 export const EVIDENCE_CAP = 50;
 const FETCH_LIMIT = 2000;
@@ -14,7 +19,8 @@ export function toEvidence(seqs) {
 }
 
 const isBoundary = (b, type) => {
-  if (b.extraType) return false;
+  // Off the bat only: a no ball can still be hit for four or six; byes and wides cannot.
+  if (b.extraType && b.extraType !== 'noball') return false;
   if (type === 'four') return b.runs === 4;
   if (type === 'six') return b.runs === 6;
   return b.runs === 4 || b.runs === 6;
@@ -77,9 +83,9 @@ export async function runQuery(source, intent, { matchId, cycle } = {}) {
       return {
         empty: false,
         found: true,
-        batter: w.batter,
-        bowler: w.bowler,
-        dismissal: w.dismissal,
+        batter: w.batterId,
+        bowler: w.bowlerId,
+        dismissal: dismissalType(w),
         score: w.score,
         over: w.over,
         ball: w.ball,
@@ -89,7 +95,7 @@ export async function runQuery(source, intent, { matchId, cycle } = {}) {
     case 'TOP_SCORER': {
       const innings = inn(intent.innings);
       const list = balls.filter((b) => b.innings === innings);
-      const top = best(tally(list, (b) => b.batter, (b) => b.runs));
+      const top = best(tally(list, (b) => b.batterId, (b) => b.runs));
       if (!top) return { empty: false, found: false, innings, evidence: [] };
       return {
         empty: false,
@@ -97,27 +103,27 @@ export async function runQuery(source, intent, { matchId, cycle } = {}) {
         innings,
         playerId: top.id,
         runs: top.n,
-        evidence: seqs(list.filter((b) => b.batter === top.id && b.runs > 0)),
+        evidence: seqs(list.filter((b) => b.batterId === top.id && b.runs > 0)),
       };
     }
     case 'PLAYER_RUNS': {
-      const list = balls.filter((b) => b.batter === intent.playerId);
+      const list = balls.filter((b) => b.batterId === intent.playerId);
       return {
         empty: false,
         playerId: intent.playerId,
         runs: list.reduce((s, b) => s + (b.runs || 0), 0),
-        balls: list.filter((b) => b.legal !== false && b.extraType !== 'wide').length,
+        balls: list.filter(faced).length,
         evidence: seqs(list),
       };
     }
     case 'PLAYER_WICKETS': {
-      const list = balls.filter((b) => b.bowler === intent.playerId && b.wicket && b.dismissal !== 'runout');
+      const list = balls.filter((b) => b.bowlerId === intent.playerId && bowlerWicket(b));
       return { empty: false, playerId: intent.playerId, wickets: list.length, evidence: seqs(list) };
     }
     case 'BEST_BOWLER': {
       const innings = inn(intent.innings);
-      const list = balls.filter((b) => b.innings === innings && b.wicket && b.dismissal !== 'runout');
-      const top = best(tally(list, (b) => b.bowler, () => 1));
+      const list = balls.filter((b) => b.innings === innings && bowlerWicket(b));
+      const top = best(tally(list, (b) => b.bowlerId, () => 1));
       if (!top) return { empty: false, found: false, innings, evidence: [] };
       return {
         empty: false,
@@ -125,7 +131,7 @@ export async function runQuery(source, intent, { matchId, cycle } = {}) {
         innings,
         playerId: top.id,
         wickets: top.n,
-        evidence: seqs(list.filter((b) => b.bowler === top.id)),
+        evidence: seqs(list.filter((b) => b.bowlerId === top.id)),
       };
     }
     case 'BOUNDARY_COUNT': {
@@ -141,7 +147,7 @@ export async function runQuery(source, intent, { matchId, cycle } = {}) {
       };
     }
     case 'LAST_OVER': {
-      // Last completed over of the current innings: over index below the open one.
+      // Last completed over of the current innings (overs are 1-based).
       const list = balls.filter((b) => b.innings === latest.innings);
       const completed = list.filter((b) => b.legal !== false && b.ball === 6).map((b) => b.over);
       if (completed.length === 0) return { empty: false, found: false, evidence: [] };

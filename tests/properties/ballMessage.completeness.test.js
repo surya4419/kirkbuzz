@@ -12,7 +12,7 @@ const ballArb = fc.record({
   matchId: fc.uuid(),
   cycle: fc.option(fc.nat(), { nil: undefined }),
   innings: fc.constantFrom(1, 2),
-  over: fc.nat(19),
+  over: fc.integer({ min: 1, max: 20 }),
   ball: fc.integer({ min: 1, max: 6 }),
   delivery: fc.integer({ min: 1, max: 12 }),
   legal: fc.boolean(),
@@ -38,14 +38,14 @@ const ballArb = fc.record({
 });
 
 describe('Property 13: Ball message completeness', () => {
-  it('Property 13: serialised ball message has every required field and a valid commentarySource', () => {
-    fc.assert(
+  it('Property 13: serialised ball message has every required field and a valid commentarySource', async () => {
+    await fc.assert(
       fc.property(ballArb, (ball) => {
         const msg = JSON.parse(JSON.stringify(buildBallMessage(ball)));
         for (const k of TOP) expect(msg).toHaveProperty(k);
         for (const k of SCORE) expect(msg.score).toHaveProperty(k);
         expect(msg.type).toBe('ball');
-        expect(['library', 'gemini', 'template']).toContain(msg.commentarySource);
+        expect(['ai', 'template']).toContain(msg.commentarySource);
         expect(typeof msg.timestamp).toBe('string');
       }),
       { numRuns: 100 },

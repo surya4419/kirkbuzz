@@ -15,7 +15,7 @@ const rowsArb = fc
       matchId: fc.constantFrom(...MATCHES),
       delta: fc.integer({ min: 0, max: 3 }),
       text: fc.string({ minLength: 1, maxLength: 10 }),
-      displayName: fc.string({ minLength: 1, maxLength: 8 }),
+      name: fc.string({ minLength: 1, maxLength: 8 }),
     }),
     { maxLength: 160 },
   )
@@ -27,7 +27,7 @@ const rowsArb = fc
         _id: `id${String(i).padStart(5, '0')}`,
         matchId: it.matchId,
         userId: `secret-user-${i}`,
-        displayName: it.displayName,
+        name: it.name,
         text: it.text,
         createdAt: new Date(t),
       };
@@ -86,7 +86,7 @@ describe('recent chat query properties', () => {
         const ownIds = new Set(rows.filter((r) => r.matchId === matchId).map((r) => r._id));
         for (const m of list) expect(ownIds.has(m.id)).toBe(true);
         // public fields only
-        for (const m of list) expect(Object.keys(m).sort()).toEqual(['createdAt', 'displayName', 'id', 'text']);
+        for (const m of list) expect(Object.keys(m).sort()).toEqual(['createdAt', 'id', 'name', 'text', 'userId']);
       }),
       { numRuns: 100 },
     );
@@ -111,7 +111,7 @@ describe('recent chat query properties', () => {
           results.push(res.status);
           expect(res.status).toBe(200);
           expect(body.messages.map((m) => m.id)).toEqual(expectedFor(rows, matchId).map((r) => r._id));
-          for (const m of body.messages) expect(Object.keys(m).sort()).toEqual(['createdAt', 'displayName', 'id', 'text']);
+          for (const m of body.messages) expect(Object.keys(m).sort()).toEqual(['createdAt', 'id', 'name', 'text', 'userId']);
         } finally {
           await new Promise((r) => server.close(r));
         }

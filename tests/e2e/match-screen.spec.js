@@ -18,7 +18,8 @@ async function firstMatchId(request) {
   return String(matches[0].id ?? matches[0]._id);
 }
 
-const ballItems = (page) => page.locator('[data-testid="ball-list"] > li');
+// Ball rows carry data-seq; "End of over" dividers are list items too.
+const ballItems = (page) => page.locator('[data-testid="ball-list"] > li[data-seq]');
 // The Live tab renders at most the newest 200 balls, so the count can saturate. The newest seq keeps growing.
 const newestSeq = (page) => ballItems(page).last().getAttribute('data-seq').then(Number);
 
@@ -70,7 +71,7 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
       const result = () =>
         page.evaluate(() => {
           const tape = [...document.querySelectorAll('[data-testid="over-tape"] > li')].map((li) => li.getAttribute('aria-label'));
-          const list = [...document.querySelectorAll('[data-testid="ball-list"] > li')];
+          const list = [...document.querySelectorAll('[data-testid="ball-list"] > li[data-seq]')];
           const lastLabel = list.length ? list[list.length - 1].querySelector('[aria-label]').getAttribute('aria-label') : '';
           const over = /^Over (\d+)\./.exec(lastLabel)?.[1];
           // Trailing run only: the list spans both innings, so over N can appear twice.
@@ -208,10 +209,11 @@ test.describe('guest', () => {
     await expect(page.locator('[data-testid="ball-list"] li').first()).toContainText(/\d+\.\d+/);
 
     await page.getByRole('tab', { name: 'Scorecard' }).click();
-    await expect(page.getByRole('heading', { name: 'Batting' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Bowling' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Extras' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Fall of wickets' })).toBeVisible();
+    // One card per innings; during innings 2 each heading appears twice.
+    await expect(page.getByRole('heading', { name: 'Batting' }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bowling' }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Extras' }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Fall of wickets' }).first()).toBeVisible();
     await expect(page).not.toHaveURL(/signin/);
   });
 });
@@ -245,7 +247,7 @@ test.describe('state screens', () => {
     await page.goto('/signup');
     await page.getByLabel('Email').fill(email);
     await page.getByLabel(/^Password/).fill('correct-horse-9');
-    await page.getByLabel(/^Display name/).fill('U5 Fan');
+    await page.getByLabel(/^Name/).fill('U5 Fan');
     await page.getByRole('button', { name: 'Create account' }).click();
     await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);

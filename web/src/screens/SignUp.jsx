@@ -9,7 +9,7 @@ export default function SignUp() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
+  const [name, setName] = useState('');
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -20,7 +20,7 @@ export default function SignUp() {
     setErrors({});
     setFormError(null);
     try {
-      await signUp(email, password, displayName.trim());
+      await signUp(email, password, name.trim());
       navigate('/');
     } catch (err) {
       const fields = fieldErrors(err);
@@ -47,7 +47,7 @@ export default function SignUp() {
         ) : null}
         <Field id="email" label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
         <Field id="password" label="Password (8 to 72 characters)" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
-        <Field id="displayName" label="Display name (optional)" type="text" autoComplete="nickname" value={displayName} onChange={(e) => setDisplayName(e.target.value)} error={errors.displayName} />
+        <Field id="name" label="Name (shown in chat and on the leaderboard)" type="text" autoComplete="nickname" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} />
         <button type="submit" disabled={busy} className="rounded bg-accent px-4 py-2 font-medium text-bg">
           {busy ? 'Creating account…' : 'Create account'}
         </button>

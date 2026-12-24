@@ -7,12 +7,14 @@ import { INTENT_NAMES, parseIntent } from '../../server/src/ai/ask/intents.js';
 import { runQuery, toEvidence } from '../../server/src/ai/ask/queries.js';
 import { createSlidingLimiter } from '../../server/src/lib/limiter.js';
 import { arbOutcome, makeInningsState, BATTER_IDS, BOWLER_IDS } from './generators.js';
+import { toBallRecord } from '../../server/src/sim/record.js';
 
 const MATCH = 'm1';
 const MARKER = 'ZXQ_GEMINI_TEXT_ZXQ';
 const nameOf = (id) => `Pl${id} Sur${id}`;
 const SQUAD = [...BATTER_IDS, ...BOWLER_IDS].map((id) => ({ _id: id, name: nameOf(id) }));
 const players = { listForMatch: async () => SQUAD };
+const NAMES = new Map(SQUAD.map((p) => [p._id, p.name]));
 
 /** In-memory ball source: find(filter).sort(spec).limit(n).lean(), equality filters only. */
 function fakeSource(rows) {
@@ -58,7 +60,12 @@ function play(state, outcomes) {
 function buildHistory({ old, inn1, inn2, twoInnings }) {
   const rows = [];
   let seq = 0;
-  const push = (balls, cycle) => balls.forEach((b) => rows.push({ ...b, matchId: MATCH, cycle, seq: ++seq }));
+  // Stored rows are exactly what the simulator writes: engine ball -> toBallRecord.
+  const push = (balls, cycle) =>
+    balls.forEach((b) => {
+      seq += 1;
+      rows.push(toBallRecord({ matchId: MATCH, seq, cycle, ball: b, names: NAMES, timestamp: 1_700_000_000_000 + seq }));
+    });
   push(play(makeInningsState({ innings: 1 }), old).balls, 1);
   const first = play(makeInningsState({ innings: 1 }), inn1);
   push(first.balls, 2);
@@ -125,7 +132,7 @@ function reference(spec, cur) {
     const id = [...m].filter(([, v]) => v === max).map(([k]) => k).sort()[0];
     return { id, n: max };
   };
-  const bowlerWicket = (b) => b.wicket && b.dismissal !== 'runout';
+  const bowlerWicket = (b) => b.wicket && b.dismissal.type !== 'runout';
   switch (spec.intent) {
     case 'CURRENT_SCORE': {
       const t = latest.score.target != null ? ` Target is ${latest.score.target}.` : '';
@@ -143,30 +150,31 @@ function reference(spec, cur) {
       const w = [...cur].reverse().find((b) => b.wicket);
       if (!w) return { text: 'No wicket has fallen yet.', evidence: [] };
       return {
-        text: `${nameOf(w.batter)} was out (${w.dismissal}) bowled by ${nameOf(w.bowler)} at ${w.score.runs}/${w.score.wickets} in over ${w.over + 1}.`,
+        text: `${nameOf(w.batterId)} was out (${w.dismissal.type}) bowled by ${nameOf(w.bowlerId)} at ${w.score.runs}/${w.score.wickets} in over ${w.over}.`,
         evidence: [w.seq],
       };
     }
     case 'TOP_SCORER': {
       const list = cur.filter((b) => b.innings === inn);
-      const t = top(sumBy(list, 'batter', (b) => b.runs));
+      const t = top(sumBy(list, 'batterId', (b) => b.runs));
       if (!t) return { text: `No runs have been scored yet in innings ${inn}.`, evidence: [] };
       return {
         text: `The top scorer in innings ${inn} is ${nameOf(t.id)} with ${plural(t.n, 'run', 'runs')}.`,
-        evidence: last50(seqsOf(list.filter((b) => b.batter === t.id && b.runs > 0))),
+        evidence: last50(seqsOf(list.filter((b) => b.batterId === t.id && b.runs > 0))),
       };
     }
     case 'PLAYER_RUNS': {
-      const list = cur.filter((b) => b.batter === spec.playerId);
+      const list = cur.filter((b) => b.batterId === spec.playerId);
       const runs = list.reduce((s, b) => s + b.runs, 0);
-      const faced = list.filter((b) => b.legal).length;
+      // A batter faces every delivery except a wide (a no ball is faced).
+      const faced = list.filter((b) => b.extraType !== 'wide').length;
       return {
         text: `${nameOf(spec.playerId)} has scored ${plural(runs, 'run', 'runs')} from ${plural(faced, 'ball', 'balls')}.`,
         evidence: last50(seqsOf(list)),
       };
     }
     case 'PLAYER_WICKETS': {
-      const list = cur.filter((b) => b.bowler === spec.playerId && bowlerWicket(b));
+      const list = cur.filter((b) => b.bowlerId === spec.playerId && bowlerWicket(b));
       return {
         text: `${nameOf(spec.playerId)} has taken ${plural(list.length, 'wicket', 'wickets')}.`,
         evidence: last50(seqsOf(list)),
@@ -174,16 +182,17 @@ function reference(spec, cur) {
     }
     case 'BEST_BOWLER': {
       const list = cur.filter((b) => b.innings === inn && bowlerWicket(b));
-      const t = top(sumBy(list, 'bowler', () => 1));
+      const t = top(sumBy(list, 'bowlerId', () => 1));
       if (!t) return { text: `No wickets have fallen yet in innings ${inn}.`, evidence: [] };
       return {
         text: `The best bowler in innings ${inn} is ${nameOf(t.id)} with ${plural(t.n, 'wicket', 'wickets')}.`,
-        evidence: last50(seqsOf(list.filter((b) => b.bowler === t.id))),
+        evidence: last50(seqsOf(list.filter((b) => b.bowlerId === t.id))),
       };
     }
     case 'BOUNDARY_COUNT': {
+      // Off the bat: plain deliveries and no balls.
       const hit = (b) =>
-        !b.extraType && (spec.type === 'four' ? b.runs === 4 : spec.type === 'six' ? b.runs === 6 : b.runs === 4 || b.runs === 6);
+        (!b.extraType || b.extraType === 'noball') && (spec.type === 'four' ? b.runs === 4 : spec.type === 'six' ? b.runs === 6 : b.runs === 4 || b.runs === 6);
       const list = cur.filter(hit);
       const label = { four: 'fours', six: 'sixes', both: 'boundaries (fours and sixes)' }[spec.type];
       return { text: `There have been ${list.length} ${label} in this match.`, evidence: last50(seqsOf(list)) };
@@ -202,7 +211,7 @@ function reference(spec, cur) {
       const runs = ob.reduce((s, b) => s + b.totalRuns, 0);
       const wk = ob.filter((b) => b.wicket).length;
       return {
-        text: `Over ${over + 1} went for ${plural(runs, 'run', 'runs')} with ${plural(wk, 'wicket', 'wickets')}.`,
+        text: `Over ${over} went for ${plural(runs, 'run', 'runs')} with ${plural(wk, 'wicket', 'wickets')}.`,
         evidence: last50(seqsOf(ob)),
       };
     }
@@ -287,7 +296,7 @@ describe('Property 31: Ask validation, grounding and evidence', () => {
     );
   });
 
-  it('Property 31: parseIntent rejects unknown names, extra keys and wrong param types', () => {
+  it('Property 31: parseIntent rejects unknown names, extra keys and wrong param types', async () => {
     const arbJunk = fc.oneof(
       fc.jsonValue().filter((v) => !(v && typeof v === 'object' && INTENT_NAMES.includes(v.intent))),
       fc.record({ intent: fc.string().filter((s) => !INTENT_NAMES.includes(s)) }),
@@ -296,7 +305,7 @@ describe('Property 31: Ask validation, grounding and evidence', () => {
       fc.record({ intent: fc.constantFrom('PLAYER_RUNS', 'PLAYER_WICKETS'), playerId: fc.oneof(fc.integer(), fc.constant('')) }),
       fc.record({ intent: fc.constant('BOUNDARY_COUNT'), type: fc.string().filter((s) => !['four', 'six', 'both'].includes(s)) }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(arbJunk, (v) => {
         expect(parseIntent(v)).toBeNull();
       }),

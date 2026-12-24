@@ -4,6 +4,7 @@
  * figure it contains appears in the stored data; otherwise the template is used.
  */
 import { formatOvers } from '../engine/format.js';
+import { dismissalType } from '../sim/record.js';
 
 export const SUMMARY_UNAVAILABLE = 'SUMMARY_UNAVAILABLE';
 /** Below the 2 s fallback budget (Req 14.4); passed explicitly because there is no 'summary' default. */
@@ -30,24 +31,26 @@ export function buildInningsData(balls, { cycle, innings, names = new Map() } = 
     let sixes = 0;
     let extras = 0;
     for (const b of rows) {
-      if (!isNum(b.score?.runs) || !isNum(b.score?.wickets) || !b.batter || !b.bowler) return null;
+      const batterId = b.batterId ?? b.batter;
+      const bowlerId = b.bowlerId ?? b.bowler;
+      if (!isNum(b.score?.runs) || !isNum(b.score?.wickets) || !batterId || !bowlerId) return null;
       const runs = b.runs ?? 0;
       const ex = b.extras ?? 0;
       if (!isNum(runs) || !isNum(ex)) return null;
       extras += ex;
-      const bt = batters.get(b.batter) ?? { id: b.batter, runs: 0, balls: 0 };
+      const bt = batters.get(batterId) ?? { id: batterId, runs: 0, balls: 0 };
       bt.runs += runs;
       if (b.extraType !== 'wide') bt.balls += 1;
-      batters.set(b.batter, bt);
-      if (!b.extraType && !b.wicket) {
+      batters.set(batterId, bt);
+      if ((!b.extraType || b.extraType === 'noball') && !b.wicket) {
         if (runs === 4) fours += 1;
         if (runs === 6) sixes += 1;
       }
-      const bw = bowlers.get(b.bowler) ?? { id: b.bowler, legalBalls: 0, runs: 0, wickets: 0 };
+      const bw = bowlers.get(bowlerId) ?? { id: bowlerId, legalBalls: 0, runs: 0, wickets: 0 };
       if (b.legal) bw.legalBalls += 1;
-      bw.runs += b.extraType === 'bye' ? 0 : (b.totalRuns ?? runs + ex);
-      if (b.wicket && b.dismissal !== 'runout') bw.wickets += 1;
-      bowlers.set(b.bowler, bw);
+      bw.runs += b.extraType === 'bye' || b.extraType === 'legbye' ? 0 : (b.totalRuns ?? runs + ex);
+      if (b.wicket && dismissalType(b) !== 'runout') bw.wickets += 1;
+      bowlers.set(bowlerId, bw);
     }
     const last = rows[rows.length - 1];
     // Never publish a raw id (it may contain digits that look like figures); use a neutral label.

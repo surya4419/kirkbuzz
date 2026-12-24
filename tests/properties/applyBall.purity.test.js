@@ -6,8 +6,8 @@ import { arbStateAndOutcome } from './generators.js';
 describe('applyBall properties', () => {
   // Feature: krikbuzz-live, Property 1: applyBall is pure and deterministic
   // **Validates: Requirements 2.1**
-  it('Property 1: applyBall is pure and deterministic', () => {
-    fc.assert(
+  it('Property 1: applyBall is pure and deterministic', async () => {
+    await fc.assert(
       fc.property(arbStateAndOutcome, ({ state, outcome }) => {
         const stateBefore = structuredClone(state);
         const outcomeBefore = structuredClone(outcome);

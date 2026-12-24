@@ -67,7 +67,7 @@ export default function ChatTab({ matchId, messages, onMessages }) {
         <ul data-testid="chat-list" className="space-y-1">
           {messages.map((m) => (
             <li key={m.id} className="rounded border border-border p-2">
-              <span className="font-bold">{m.displayName}</span>: <span className="break-words">{m.text}</span>
+              <span className="font-bold">{m.name}</span>: <span className="break-words">{m.text}</span>
             </li>
           ))}
         </ul>

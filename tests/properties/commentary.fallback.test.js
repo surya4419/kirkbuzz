@@ -51,8 +51,8 @@ const seedRng = (seed) => {
 const validated = (batch) => new Map([...batch].filter(([, l]) => validateLine(l, { squadNames }).ok));
 
 describe('Property 29: Commentary fallback and source labelling', () => {
-  it('Property 29: selectLine prefers gemini, then library, then template; text never empty', () => {
-    fc.assert(
+  it('Property 29: selectLine prefers gemini, then library, then template; text never empty', async () => {
+    await fc.assert(
       fc.property(arbBall, arbGeminiBatch(), fc.integer({ min: 1, max: 12 }), fc.integer(), (ball, batch, seq, seed) => {
         const pending = validated(batch);
         const b = { ...ball, seq };
@@ -73,8 +73,8 @@ describe('Property 29: Commentary fallback and source labelling', () => {
     );
   });
 
-  it('Property 29: a library miss with no pending line always yields a template line', () => {
-    fc.assert(
+  it('Property 29: a library miss with no pending line always yields a template line', async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...Object.keys(BY_KIND)), fc.integer(), (kind, seed) => {
         const ball = { ...ballFromKey(`nobody:nowhere:${kind}`), seq: 1 };
         const r = selectLine({ ball, library, pendingLines: new Map(), templates: names, rng: seedRng(seed) });
@@ -85,8 +85,8 @@ describe('Property 29: Commentary fallback and source labelling', () => {
     );
   });
 
-  it('Property 29: createCommentaryFor consumes a pending line once and labels messages correctly', () => {
-    fc.assert(
+  it('Property 29: createCommentaryFor consumes a pending line once and labels messages correctly', async () => {
+    await fc.assert(
       fc.property(arbBall, arbGeminiBatch(), fc.integer({ min: 1, max: 12 }), fc.integer(), (ball, batch, seq, seed) => {
         const pending = validated(batch);
         const expected = pending.get(seq);
@@ -103,7 +103,7 @@ describe('Property 29: Commentary fallback and source labelling', () => {
           expect(validateLine(first.text, { squadNames })).toEqual({ ok: true });
         }
         const msg = buildBallMessage({ ...ball, seq, commentary: first.text, commentarySource: first.source });
-        expect(msg.commentarySource).toBe(first.source);
+        expect(msg.commentarySource).toBe(first.source === 'template' ? 'template' : 'ai'); // contract value
         expect(msg.commentary).toBe(first.text);
       }),
       { numRuns: 200 },

@@ -6,7 +6,9 @@ import { validateConfig } from './config.js';
 import { createApp } from './app.js';
 import { connectDb } from './models/connect.js';
 import { ensureIndexes } from './models/indexes.js';
-import { seedIfEmpty, seedCommentary, FALCON_NAMES, CHARGER_NAMES } from './models/seed.js';
+import { seedIfEmpty, seedCommentary } from './models/seed.js';
+import { playerNameMap } from './sim/roster.js';
+import { buildScorecard, resultText } from './sim/scorecard.js';
 import { selectLine, loadLibrary } from './ai/commentary.js';
 import { systemRng } from './lib/rng.js';
 import { Chat, Match, Player, Prediction, User } from './models/index.js';
@@ -73,18 +75,18 @@ export function createDataAdapters({
         }
       },
       create: async (doc) => withId((await UserModel.create(doc)).toObject()),
-      addPoints: async (id, points) => {
-        await UserModel.updateOne({ _id: String(id) }, { $inc: { points } });
-      },
     },
     predictions: {
       create: async (doc) => (await PredictionModel.create(doc)).toObject(),
       findOne: async (filter) => PredictionModel.findOne(filter).lean(),
       find: async (filter) => PredictionModel.find(filter).lean(),
-      markScored: async (id, points) => {
-        const r = await PredictionModel.updateOne({ _id: id, scored: false }, { $set: { scored: true, points } });
+      /** Returns the number of documents changed (0 on a re-run: callers filter on points: null). */
+      updateMany: async (filter, set) => {
+        const r = await PredictionModel.updateMany(filter, { $set: set });
         return r.modifiedCount ?? r.nModified ?? 0;
       },
+      recentFor: async (userId, matchId, limit) =>
+        PredictionModel.find({ userId: String(userId), matchId: String(matchId) }).sort({ createdAt: -1 }).limit(limit).lean(),
     },
     chats: {
       create: async (doc) => withId((await ChatModel.create(doc)).toObject()),
@@ -99,43 +101,35 @@ export function createDataAdapters({
       listForMatch: async (match) =>
         PlayerModel.find({ matchId: String(match.id ?? match._id) }).sort({ order: 1 }).lean(),
     },
-    balls: { listSince: (matchId, since) => store.ballsSince(matchId, since) },
+    // GET /balls returns every ball after since, up to BALLS_PAGE per request (about 2 MB).
+    balls: { listSince: (matchId, since) => store.ballsSince(matchId, since, BALLS_PAGE) },
     leaderboard: {
-      allTime: async (limit) =>
-        (
-          await UserModel.find({}, { displayName: 1, points: 1, createdAt: 1 })
-            .sort({ points: -1, createdAt: 1, _id: 1 })
-            .limit(limit)
-            .lean()
-        ).map((u) => ({ userId: String(u._id), displayName: u.displayName, points: u.points ?? 0, createdAt: u.createdAt })),
-      matchTotals: async (matchId, limit) => {
-        const rows = await PredictionModel.aggregate([
-          { $match: { matchId: String(matchId), points: { $gt: 0 } } },
+      /** Sum of scored prediction points per user; cycle null = all cycles. */
+      totals: async (matchId, cycle, limit) =>
+        PredictionModel.aggregate([
+          { $match: { matchId: String(matchId), points: { $ne: null }, ...(cycle == null ? {} : { cycle }) } },
           { $group: { _id: '$userId', points: { $sum: '$points' } } },
-          { $match: { points: { $gt: 0 } } },
           { $addFields: { uid: { $convert: { input: '$_id', to: 'objectId', onError: null, onNull: null } } } },
           { $lookup: { from: 'users', localField: 'uid', foreignField: '_id', as: 'user' } },
           { $unwind: '$user' },
-          { $project: { _id: 0, userId: { $toString: '$_id' }, points: 1, displayName: '$user.displayName', createdAt: '$user.createdAt' } },
+          { $project: { _id: 0, userId: { $toString: '$_id' }, points: 1, name: '$user.name', createdAt: '$user.createdAt' } },
           { $sort: { points: -1, createdAt: 1, userId: 1 } },
           { $limit: limit },
-        ]);
-        return rows;
-      },
+        ]),
     },
+    /** Keep the match document's live fields current (fire and forget). */
+    recordProgress: (matchId, { seq, cycle }) =>
+      MatchModel.updateOne({ _id: String(matchId) }, { $max: { lastSeq: seq }, $set: { currentCycle: cycle } }),
     isKnownMatch: async (id) => Boolean(await MatchModel.exists({ _id: String(id) })),
     listMatchIds: async () => (await MatchModel.find({}, { _id: 1 }).lean()).map((m) => String(m._id)),
     store,
   };
 }
 
+export const BALLS_PAGE = 5000;
+
 /** Player id (f1..f11, c1..c11) to display name for the demo squads. */
-export function defaultPlayerNames() {
-  const names = new Map();
-  FALCON_NAMES.forEach((n, i) => names.set(`f${i + 1}`, n));
-  CHARGER_NAMES.forEach((n, i) => names.set(`c${i + 1}`, n));
-  return names;
-}
+export const defaultPlayerNames = playerNameMap;
 
 /**
  * Synchronous commentary hook for the simulator (Req 12.1, 12.2, 12.9): no I/O,
@@ -267,7 +261,7 @@ export async function startRuntime({
   const queue = createMatchQueue();
   const leaderboardService = adapters.leaderboard
     ? createLeaderboardService({
-        source: { ...adapters.leaderboard, isKnownMatch },
+        source: { ...adapters.leaderboard, isKnownMatch, currentCycle: (id) => simulator?.peek(id)?.cycle ?? null },
         broadcastMessage: emitMessage,
         onError: (err) => log.error('[leaderboard]', err?.message ?? err),
       })
@@ -279,7 +273,6 @@ export async function startRuntime({
           loadEntry: (id) => simulator.loadEntry(id),
           store,
           predictions: adapters.predictions,
-          users: adapters.users,
           broadcastMessage: emitMessage,
           onSettled: ({ matchId }) => leaderboardService?.notifyPointsChanged(matchId),
           onError: (err) => log.error('[predictions]', err?.message ?? err),
@@ -313,6 +306,14 @@ export async function startRuntime({
   });
   // Web Push for wickets (Req 17.5-17.8): disabled cleanly without VAPID keys.
   const pushService = adapters.push ?? createPushService({ config, log });
+  // The match document's lastSeq / currentCycle follow the stream; never awaited by a delivery.
+  const progressHooks = adapters.recordProgress
+    ? {
+        afterBall: ({ matchId, record }) => {
+          Promise.resolve(adapters.recordProgress(matchId, record)).catch((err) => log.error('[match]', err?.message ?? err));
+        },
+      }
+    : null;
   // Validated look-ahead lines are the commentary's pendingLines (Req 12.7, 12.9).
   const commentary = commentaryFor ?? createCommentaryFor({ pendingLines: lookAhead.pendingLines, names: playerNames });
 
@@ -323,7 +324,7 @@ export async function startRuntime({
     commentaryBatch: Number(config.COMMENTARY_BATCH ?? 6),
     rng: systemRng,
     queue,
-    hooks: composeHooks(predictionService?.hooks, summaryService.hooks, pushService.hooks),
+    hooks: composeHooks(predictionService?.hooks, summaryService.hooks, pushService.hooks, progressHooks),
     broadcast: bridge ? emitBall : hub.broadcast, // without Redis: in-process, exactly as before
     rings: ringFor,
     ballIntervalMs: config.BALL_INTERVAL_MS,
@@ -332,20 +333,26 @@ export async function startRuntime({
     onError: (err) => log.error('[simulator]', err?.message ?? err),
   });
 
-  const peekable = { peek: (id) => simulator.peek(id)?.state ?? null };
-  // Feed position for a fresh page load: the client fetches the current cycle's
-  // balls (seq >= cycleStartSeq) and then connects with since=lastSeq, instead of
-  // replaying the whole stored history.
-  const feed = {
-    async info(id) {
-      const latest = rings.get(id)?.latestSeq?.() ?? null;
-      const lastSeq = latest ?? (await store.maxSeq(id));
-      const cycle = simulator.peek(id)?.cycle ?? null;
-      const first = cycle == null ? null : await store.firstSeqOfCycle(id, cycle);
-      return { lastSeq, cycle, cycleStartSeq: first ?? lastSeq + 1 };
-    },
-  };
-  api.use(matchesRouter({ matches, players, simulator: peekable, summary: summaryService, isKnownMatch, feed }));
+  // Live view for GET /matches/:id. The scorecard is rebuilt from the current cycle's
+  // stored balls; lastSeq / cycleStartSeq let a fresh page load fetch only this cycle
+  // and then connect with since=lastSeq instead of replaying the whole history.
+  const names = playerNameMap();
+  async function cycleBalls(id, cycle, cycleStartSeq) {
+    const fromRing = rings.get(id)?.since?.(cycleStartSeq - 1);
+    const list = fromRing ?? (await store.ballsSince(id, cycleStartSeq - 1, BALLS_PAGE));
+    return list.filter((b) => b.cycle === cycle);
+  }
+  async function snapshot(id) {
+    const latest = rings.get(id)?.latestSeq?.() ?? null;
+    const lastSeq = latest ?? (await store.maxSeq(id));
+    const cycle = simulator.peek(id)?.cycle ?? null;
+    const first = cycle == null ? null : await store.firstSeqOfCycle(id, cycle);
+    const cycleStartSeq = first ?? lastSeq + 1;
+    const innings = first == null ? [] : buildScorecard(await cycleBalls(id, cycle, cycleStartSeq), names);
+    const predictionWindow = predictionService ? await predictionService.currentWindow(id) : null;
+    return { lastSeq, cycle, cycleStartSeq, innings, predictionWindow, result: resultText(innings) };
+  }
+  api.use(matchesRouter({ matches, snapshot, summary: summaryService }));
   api.use(ballsRouter({ matches, balls }));
   if (adapters.users) api.use(authRouter({ users: adapters.users, secret: () => config.JWT_SECRET }));
 

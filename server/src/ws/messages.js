@@ -1,4 +1,6 @@
-export const COMMENTARY_SOURCES = ['library', 'gemini', 'template'];
+import { COMMENTARY_SOURCES, contractSource } from '../sim/record.js';
+
+export { COMMENTARY_SOURCES };
 
 function toIso(ts) {
   if (ts instanceof Date) return ts.toISOString();
@@ -7,7 +9,17 @@ function toIso(ts) {
   return new Date().toISOString();
 }
 
-/** Build the wire `ball` message from a stored ball record (Req 7.2). */
+/** Wire dismissal: null or { type, player } (spec section 8). */
+function wireDismissal(d) {
+  if (d == null) return null;
+  if (typeof d === 'string') return { type: d, player: null };
+  return { type: d.type ?? null, player: d.player ?? null };
+}
+
+/**
+ * Build the wire `ball` message from a stored ball record (spec section 8).
+ * Used for both /ws and GET /balls, so the two always return the same objects.
+ */
 export function buildBallMessage(ball) {
   const score = ball.score ?? {};
   return {
@@ -28,7 +40,7 @@ export function buildBallMessage(ball) {
     extraType: ball.extraType ?? null,
     totalRuns: ball.totalRuns ?? 0,
     wicket: Boolean(ball.wicket),
-    dismissal: ball.dismissal ?? null,
+    dismissal: wireDismissal(ball.dismissal),
     score: {
       runs: score.runs,
       wickets: score.wickets,
@@ -37,9 +49,7 @@ export function buildBallMessage(ball) {
       target: score.target ?? null,
     },
     commentary: ball.commentary ?? '',
-    commentarySource: COMMENTARY_SOURCES.includes(ball.commentarySource)
-      ? ball.commentarySource
-      : 'template',
+    commentarySource: contractSource(ball.commentarySource),
     timestamp: toIso(ball.timestamp ?? ball.createdAt),
   };
 }

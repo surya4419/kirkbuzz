@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { AppError } from '../lib/errors.js';
 import { validate } from '../middleware/validate.js';
+import { buildBallMessage } from '../ws/messages.js';
 
 export const MAX_SINCE = 2147483647;
 
@@ -31,7 +32,8 @@ export function ballsRouter({ matches, balls }) {
       if (!match) throw new AppError('NOT_FOUND', 404, 'Match not found');
       const list = await balls.listSince(String(match.id ?? match._id ?? req.params.id), since);
       const sorted = [...list].filter((b) => b.seq > since).sort((a, b) => a.seq - b.seq);
-      res.status(200).json({ balls: sorted });
+      // Same objects as the WebSocket `ball` messages (spec section 8).
+      res.status(200).json({ balls: sorted.map(buildBallMessage) });
     } catch (err) {
       next(err);
     }

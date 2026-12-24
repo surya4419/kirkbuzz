@@ -6,8 +6,8 @@ import { arbInitialState, arbOutcome } from './generators.js';
 describe('bowler selection properties', () => {
   // Feature: krikbuzz-live, Property 5: Bowler selection constraints
   // **Validates: Requirements 2.10, 2.11**
-  it('Property 5: Bowler selection constraints', () => {
-    fc.assert(
+  it('Property 5: Bowler selection constraints', async () => {
+    await fc.assert(
       fc.property(arbInitialState, fc.array(arbOutcome, { minLength: 150, maxLength: 400 }), (init, outcomes) => {
         let s = init;
         const legalByBowler = {};

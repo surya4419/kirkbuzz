@@ -1,92 +1,78 @@
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { systemClock } from '../lib/clock.js';
-import { COLLECTION_NAMES } from './index.js';
 import { loadLibrary } from '../ai/commentary.js';
+import { CHARGERS, CHARGERS_SQUAD, FALCONS, FALCONS_SQUAD } from '../sim/roster.js';
+
+export { FALCON_NAMES, CHARGER_NAMES } from '../sim/roster.js';
 
 const BCRYPT_ROUNDS = 10;
+export const DEMO_MATCH_ID = 'demo';
+
 const isBlank = (v) => v === undefined || v === null || String(v).trim() === '';
 
-const ROLES = ['batter', 'batter', 'batter', 'batter', 'wicketkeeper', 'allrounder', 'allrounder', 'bowler', 'bowler', 'bowler', 'bowler'];
-
-export const FALCON_NAMES = ['Arjun Rao', 'Vikram Reddy', 'Sameer Khan', 'Kiran Patel', 'Rahul Verma', 'Naveen Kumar', 'Imran Sheikh', 'Deepak Nair', 'Manoj Singh', 'Tarun Das', 'Ravi Iyer'];
-export const CHARGER_NAMES = ['Aman Joshi', 'Rohit Menon', 'Faisal Ahmed', 'Karthik Bose', 'Sanjay Gill', 'Vivek Pillai', 'Harsh Desai', 'Mohan Lal', 'Yash Thakur', 'Pranav Shah', 'Dev Malhotra'];
-
-function buildTeam(id, name, prefix, names, matchId) {
-  const players = names.map((playerName, i) => ({
-    _id: `${prefix}${i + 1}`,
-    matchId,
-    teamId: id,
-    name: playerName,
-    role: ROLES[i],
-    order: i + 1,
-  }));
-  return { team: { id, name, players: players.map((p) => p._id) }, players };
-}
-
-/** True when every one of the nine collections is empty or absent. */
-export async function allCollectionsEmpty(db) {
-  for (const name of COLLECTION_NAMES) {
-    const count = await db.collection(name).countDocuments({}, { limit: 1 });
-    if (count > 0) return false;
-  }
-  return true;
+/** Player documents for the demo match (spec section 5: { _id, team, name, kind }). */
+export function demoPlayers(matchId = DEMO_MATCH_ID) {
+  const rows = (squad, teamName) =>
+    squad.map((p) => ({ _id: p.id, matchId, team: teamName, name: p.name, kind: p.kind, order: p.order }));
+  return [...rows(FALCONS_SQUAD, FALCONS.name), ...rows(CHARGERS_SQUAD, CHARGERS.name)];
 }
 
 /**
  * seedIfEmpty({ db, env, clock }) -> { seeded: boolean }
- * Seeds one `demo` match, two teams of 11 players and the Admin user only
- * when all nine collections are empty or absent. Rejects when ADMIN_EMAIL or
- * ADMIN_PASSWORD is empty (checked only when seeding is about to happen).
+ * Safe to run on every boot (and twice in a row). It fills in whatever is missing:
+ *  - the `demo` match (created once; its live fields are never overwritten)
+ *  - the 22 players (upserted, so renamed squads are corrected)
+ *  - the Admin user from ADMIN_EMAIL / ADMIN_PASSWORD (created only if that email is absent)
+ * `seeded` is true when anything was created.
  */
-export async function seedIfEmpty({
-  db = mongoose.connection.db,
-  env = process.env,
-  clock = systemClock,
-} = {}) {
+export async function seedIfEmpty({ db = mongoose.connection.db, env = process.env, clock = systemClock } = {}) {
   if (!db) throw new Error('Seeding failed: no database connection');
-  if (!(await allCollectionsEmpty(db))) return { seeded: false };
+  const now = new Date(clock.now());
+  let seeded = false;
+
+  const match = await db.collection('matches').updateOne(
+    { _id: DEMO_MATCH_ID },
+    {
+      $set: { teamA: FALCONS.name, teamB: CHARGERS.name },
+      $setOnInsert: { status: 'live', currentCycle: 1, lastSeq: 0, createdAt: now },
+      $unset: { title: '', teams: '', cycle: '' }, // pre-contract fields
+    },
+    { upsert: true },
+  );
+  if (match.upsertedCount) seeded = true;
+
+  const players = await db.collection('players').bulkWrite(
+    demoPlayers().map(({ _id, ...doc }) => ({
+      updateOne: { filter: { _id }, update: { $set: doc, $unset: { teamId: '', role: '' } }, upsert: true },
+    })),
+    { ordered: false },
+  );
+  if (players.upsertedCount) seeded = true;
 
   if (isBlank(env.ADMIN_EMAIL) || isBlank(env.ADMIN_PASSWORD)) {
     const missing = ['ADMIN_EMAIL', 'ADMIN_PASSWORD'].filter((n) => isBlank(env[n]));
     throw new Error(`Seeding aborted: ${missing.join(', ')} is unset or empty`);
   }
-
-  const now = new Date(clock.now());
-  const matchId = 'demo';
-  const falcons = buildTeam('f', 'Hyderabad Falcons', 'f', FALCON_NAMES, matchId);
-  const chargers = buildTeam('c', 'Coastal Chargers', 'c', CHARGER_NAMES, matchId);
-  const passwordHash = await bcrypt.hash(String(env.ADMIN_PASSWORD), BCRYPT_ROUNDS);
-
-  await db.collection('players').insertMany([...falcons.players, ...chargers.players]);
-  await db.collection('matches').insertOne({
-    _id: matchId,
-    title: 'Hyderabad Falcons vs Coastal Chargers',
-    teams: [falcons.team, chargers.team],
-    status: 'live',
-    cycle: 1,
-    createdAt: now,
-  });
-  await db.collection('users').insertOne({
-    email: String(env.ADMIN_EMAIL).trim().toLowerCase(),
-    passwordHash,
-    displayName: 'Admin',
-    role: 'admin',
-    points: 0,
-    createdAt: now,
-  });
-  return { seeded: true };
+  const email = String(env.ADMIN_EMAIL).trim().toLowerCase();
+  const users = db.collection('users');
+  const existing = await users.findOne({ email });
+  if (!existing) {
+    const passwordHash = await bcrypt.hash(String(env.ADMIN_PASSWORD), BCRYPT_ROUNDS);
+    await users.insertOne({ email, passwordHash, name: 'Admin', role: 'admin', createdAt: now });
+    seeded = true;
+  }
+  // An existing account with that email is left untouched: promoting it would give admin
+  // to whoever registered it.
+  return { seeded };
 }
 
 /**
  * seedCommentary({ db, library }) -> { upserted: number }
  * Idempotent: upserts one `commentary` document per library key (unique `key`).
- * Independent of seedIfEmpty. Does nothing when there is no database connection.
+ * Does nothing when there is no database connection.
  */
-export async function seedCommentary({
-  db = mongoose.connection?.db,
-  library = loadLibrary(),
-} = {}) {
+export async function seedCommentary({ db = mongoose.connection?.db, library = loadLibrary() } = {}) {
   if (!db) return { upserted: 0 };
   const ops = Object.entries(library).map(([key, lines]) => ({
     updateOne: {

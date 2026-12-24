@@ -4,9 +4,10 @@ import { Link } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import StateView from './StateView.jsx';
+import { chipPosition } from './ballChip.js';
 import { MAX_ASK, askCounterText, canAsk, missingEvidence, pickEvidence, sinceForEvidence } from './askHelpers.js';
 
-function ProofView({ matchId, evidence, balls, names }) {
+function ProofView({ matchId, evidence, balls }) {
   const [fetched, setFetched] = useState([]);
   const [status, setStatus] = useState('ready');
   const [attempt, setAttempt] = useState(0);
@@ -40,7 +41,7 @@ function ProofView({ matchId, evidence, balls, names }) {
       {list.map((b) => (
         <li key={b.seq} data-seq={b.seq} className="rounded border border-border p-2">
           <span className="text-sm text-ink-muted">
-            {b.over}.{b.ball} · {names[b.bowler] ?? b.bowler} to {names[b.batter] ?? b.batter}
+            {chipPosition(b)} · {b.bowler} to {b.batter}
           </span>
           <p>{b.commentary}</p>
         </li>
@@ -50,7 +51,7 @@ function ProofView({ matchId, evidence, balls, names }) {
 }
 
 /** Ask tab: question input, answer card and proof view. */
-export default function AskTab({ matchId, balls = [], names = {} }) {
+export default function AskTab({ matchId, balls = [] }) {
   const { user, token } = useAuth();
   const signedIn = Boolean(token && user);
   const [text, setText] = useState('');
@@ -188,7 +189,7 @@ export default function AskTab({ matchId, balls = [], names = {} }) {
               </button>
               {proof ? (
                 <div className="mt-2">
-                  <ProofView matchId={matchId} evidence={result.evidence} balls={balls} names={names} />
+                  <ProofView matchId={matchId} evidence={result.evidence} balls={balls} />
                 </div>
               ) : null}
             </>

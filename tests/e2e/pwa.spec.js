@@ -170,7 +170,7 @@ test.describe('PWA', () => {
     await page.goto('/signup');
     await page.getByLabel('Email').fill(`pwa-${stamp}@example.test`);
     await page.getByLabel(/^Password/).fill('Pwa-voice-pass-123');
-    await page.getByLabel(/^Display name/).fill(`pwa${stamp}`.slice(0, 20));
+    await page.getByLabel(/^Name/).fill(`pwa${stamp}`.slice(0, 20));
     await page.getByRole('button', { name: 'Create account' }).click();
     await expect(page).toHaveURL(/\/$/, { timeout: T });
     await page.goto(`/matches/${encodeURIComponent(id)}`);

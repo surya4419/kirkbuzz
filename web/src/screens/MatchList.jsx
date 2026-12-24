@@ -46,7 +46,7 @@ export default function MatchList() {
             return (
               <li key={id} className="rounded border border-border bg-surface p-3">
                 <Link to={`/matches/${encodeURIComponent(id)}`} className="font-bold underline">
-                  {m.title ?? id}
+                  {m.teamA && m.teamB ? `${m.teamA} vs ${m.teamB}` : id}
                 </Link>
                 {m.status ? <span className="ml-2 text-ink-muted">({m.status})</span> : null}
               </li>

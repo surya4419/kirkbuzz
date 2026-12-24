@@ -21,7 +21,7 @@ function createUsers() {
     findByEmail: async (email) => rows.find((u) => u.email === email) ?? null,
     findById: async (id) => rows.find((u) => u.id === id) ?? null,
     create: async (doc) => {
-      const u = { id: `u${++n}`, points: 0, ...doc };
+      const u = { id: `u${++n}`, ...doc };
       rows.push(u);
       return u;
     },
@@ -51,13 +51,14 @@ async function addAdmin() {
   return users.create({
     email: 'admin@example.com',
     passwordHash: await bcrypt.hash('adminpass1', ROUNDS),
-    displayName: 'admin',
+    name: 'admin',
     role: 'admin',
   });
 }
 
 const login = (email, password) => request(app).post('/api/auth/login').send({ email, password });
-const signup = (body) => request(app).post('/api/auth/signup').send(body);
+// The contract body is { email, password, name }; tests that are not about name send a default one.
+const signup = (body) => request(app).post('/api/auth/signup').send('name' in body ? body : { name: 'Fan', ...body });
 
 beforeEach(() => {
   users = createUsers();
@@ -68,6 +69,7 @@ beforeEach(() => {
     clock,
     rng: () => 0.5,
     isKnownMatch: (id) => id === 'demo',
+    timers: { setTimeout: () => 0, clearTimeout: () => {} }, // the loop never ticks on its own here
   });
   app = createApp({
     webDist: '.',
@@ -80,10 +82,10 @@ beforeEach(() => {
 
 describe('A1 signup and login success', () => {
   it('A1 signup returns {token,user} with role fan and login returns {token,user}', async () => {
-    const s = await signup({ email: 'Fan@Example.com', password: 'password1', displayName: 'Fan' });
+    const s = await signup({ email: 'Fan@Example.com', password: 'password1', name: 'Fan' });
     expect(s.status).toBe(201);
     expect(typeof s.body.token).toBe('string');
-    expect(s.body.user).toMatchObject({ email: 'fan@example.com', role: 'fan', displayName: 'Fan' });
+    expect(s.body.user).toEqual({ id: s.body.user.id, email: 'fan@example.com', role: 'fan', name: 'Fan' });
     expect(users.rows).toHaveLength(1);
     expect(users.rows[0].passwordHash).not.toBe('password1');
     expect(await bcrypt.compare('password1', users.rows[0].passwordHash)).toBe(true);
@@ -124,6 +126,8 @@ describe('A3 validation errors', () => {
     ['short password', { email: 'a@example.com', password: 'short' }, 'password'],
     ['73-char password', { email: 'a@example.com', password: 'x'.repeat(73) }, 'password'],
     ['missing password', { email: 'a@example.com' }, 'password'],
+    ['missing name', { email: 'a@example.com', password: 'password1', name: undefined }, 'name'],
+    ['blank name', { email: 'a@example.com', password: 'password1', name: '   ' }, 'name'],
   ])('A3 %s returns 400 VALIDATION listing the field and creates no user', async (_n, body, field) => {
     const res = await signup(body);
     expect(res.status).toBe(400);
@@ -172,9 +176,9 @@ describe('A5 JWT expiry', () => {
     clock.set(realNow - 7 * DAY_MS - 60_000);
     const stale = (await login('admin@example.com', 'adminpass1')).body.token;
 
-    const ok = await request(app).post('/api/matches/demo/simulate').set('Authorization', `Bearer ${fresh}`).send({ action: 'ball' });
+    const ok = await request(app).post('/api/matches/demo/simulate').set('Authorization', `Bearer ${fresh}`).send({ action: 'step' });
     expect(ok.status).toBe(200);
-    const expired = await request(app).post('/api/matches/demo/simulate').set('Authorization', `Bearer ${stale}`).send({ action: 'ball' });
+    const expired = await request(app).post('/api/matches/demo/simulate').set('Authorization', `Bearer ${stale}`).send({ action: 'step' });
     expect(expired.status).toBe(401);
     expect(expired.body.error.code).toBe('UNAUTHORIZED');
   });
@@ -210,7 +214,7 @@ describe('A6 login limiter', () => {
 });
 
 describe('A7 admin route and public shape', () => {
-  const simulate = (id, token, body = { action: 'ball' }) => {
+  const simulate = (id, token, body = { action: 'step' }) => {
     const r = request(app).post(`/api/matches/${id}/simulate`);
     if (token) r.set('Authorization', `Bearer ${token}`);
     return r.send(body);
@@ -227,7 +231,7 @@ describe('A7 admin route and public shape', () => {
     const { fan, admin } = await tokens();
     for (const res of [
       await simulate('demo', null),
-      await request(app).post('/api/matches/demo/simulate').set('Authorization', 'Token abc').send({ action: 'ball' }),
+      await request(app).post('/api/matches/demo/simulate').set('Authorization', 'Token abc').send({ action: 'step' }),
       await simulate('demo', `${admin}x`),
     ]) {
       expect(res.status).toBe(401);
@@ -239,14 +243,28 @@ describe('A7 admin route and public shape', () => {
     expect(store.balls).toHaveLength(0);
   });
 
-  it('A7 admin simulate succeeds with { ok: true, seq } and advances Seq by one', async () => {
+  it('A7 admin simulate step and wicket return { status, seq } and advance Seq by one', async () => {
     const { admin } = await tokens();
+    await simulator.start();
     const a = await simulate('demo', admin);
     expect(a.status).toBe(200);
-    expect(a.body).toEqual({ ok: true, seq: 1 });
+    expect(a.body).toEqual({ status: 'running', seq: 1 });
     const b = await simulate('demo', admin, { action: 'wicket' });
-    expect(b.body).toEqual({ ok: true, seq: 2 });
+    expect(b.body).toEqual({ status: 'running', seq: 2 });
+    expect(store.balls[1].wicket).toBe(true);
     expect(store.balls.map((x) => x.seq)).toEqual([1, 2]);
+    simulator.stop();
+  });
+  it('A7 admin pause and start report the status; reset keeps Seq rising', async () => {
+    const { admin } = await tokens();
+    await simulator.start();
+    expect((await simulate('demo', admin, { action: 'pause' })).body.status).toBe('paused');
+    expect((await simulate('demo', admin, { action: 'step' })).body).toEqual({ status: 'paused', seq: 1 });
+    expect((await simulate('demo', admin, { action: 'start' })).body.status).toBe('running');
+    expect((await simulate('demo', admin, { action: 'reset' })).body).toEqual({ status: 'running', seq: 1 });
+    expect((await simulate('demo', admin, { action: 'step' })).body.seq).toBe(2);
+    expect(store.balls[1].cycle).toBe(store.balls[0].cycle + 1);
+    simulator.stop();
   });
 
   it('A7 unknown match returns 404 and unsupported action returns 400, with state and Seq unchanged', async () => {

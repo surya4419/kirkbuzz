@@ -52,8 +52,8 @@ const token = jwt.sign({ sub: 'fan1' }, SECRET, { algorithm: 'HS256', expiresIn:
 const adminToken = jwt.sign({ sub: 'admin1' }, SECRET, { algorithm: 'HS256', expiresIn: '1h' });
 
 const ROWS = [
-  { matchId: MATCH, cycle: 1, seq: 1, innings: 1, over: 0, ball: 1, legal: true, runs: 4, batter: 'p1', bowler: 'p9', score: { runs: 4, wickets: 0, overs: '0.1', runRate: 24 } },
-  { matchId: MATCH, cycle: 1, seq: 2, innings: 1, over: 0, ball: 2, legal: true, runs: 1, batter: 'p2', bowler: 'p9', score: { runs: 5, wickets: 0, overs: '0.2', runRate: 15 } },
+  { matchId: MATCH, cycle: 1, seq: 1, innings: 1, over: 1, ball: 1, legal: true, runs: 4, batterId: 'p1', bowlerId: 'p9', score: { runs: 4, wickets: 0, overs: '0.1', runRate: 24 } },
+  { matchId: MATCH, cycle: 1, seq: 2, innings: 1, over: 1, ball: 2, legal: true, runs: 1, batterId: 'p2', bowlerId: 'p9', score: { runs: 5, wickets: 0, overs: '0.2', runRate: 15 } },
 ];
 const SQUAD = [
   { _id: 'p1', name: 'Alpha One' },

@@ -5,8 +5,8 @@ import { backoffDelay } from '../../web/src/store/backoff.js';
 describe('reconnect backoff properties', () => {
   // Feature: krikbuzz-live, Property 18: Reconnect backoff
   // **Validates: Requirements 8.6**
-  it('Property 18: Reconnect backoff - base min(0.5*2^n, 10) with jitter factor in [0.8, 1.2]', () => {
-    fc.assert(
+  it('Property 18: Reconnect backoff - base min(0.5*2^n, 10) with jitter factor in [0.8, 1.2]', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 100 }), fc.double({ min: 0, max: 1, noNaN: true }), (attempt, rand) => {
         const base = Math.min(0.5 * 2 ** attempt, 10);
         const d = backoffDelay(attempt, rand);
@@ -20,9 +20,9 @@ describe('reconnect backoff properties', () => {
 
   // Feature: krikbuzz-live, Property 18: Reconnect backoff
   // **Validates: Requirements 8.6**
-  it('Property 18: Reconnect backoff - attempt 0 is 0.5 s base, base is monotone and doubles to the cap', () => {
+  it('Property 18: Reconnect backoff - attempt 0 is 0.5 s base, base is monotone and doubles to the cap', async () => {
     expect(backoffDelay(0, 0.5)).toBeCloseTo(0.5, 9);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 100 }), (attempt) => {
         const a = backoffDelay(attempt, 0.5);
         const b = backoffDelay(attempt + 1, 0.5);

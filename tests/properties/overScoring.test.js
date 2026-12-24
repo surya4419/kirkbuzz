@@ -11,8 +11,8 @@ const arbDelivery = fc
 const arbBucket = fc.constantFrom(...BUCKETS);
 
 describe('Property 21: Over scoring', () => {
-  it('overRuns sums runs plus extras of every delivery (wides, no-balls, byes included)', () => {
-    fc.assert(
+  it('overRuns sums runs plus extras of every delivery (wides, no-balls, byes included)', async () => {
+    await fc.assert(
       fc.property(fc.array(arbDelivery, { maxLength: 12 }), (ds) => {
         const expected = ds.reduce((s, d) => s + d.runs + d.extras, 0);
         expect(overRuns(ds)).toBe(expected);
@@ -22,8 +22,8 @@ describe('Property 21: Over scoring', () => {
     );
   });
 
-  it('scores 10 for the containing bucket, 3 for adjacent, 0 otherwise', () => {
-    fc.assert(
+  it('scores 10 for the containing bucket, 3 for adjacent, 0 otherwise', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 80 }), arbBucket, (runs, bucket) => {
         const actual = bucketOf(runs);
         const dist = Math.abs(BUCKETS.indexOf(actual) - BUCKETS.indexOf(bucket));
@@ -35,8 +35,8 @@ describe('Property 21: Over scoring', () => {
     );
   });
 
-  it('0-5 and 11+ are not adjacent; bucket boundaries are correct', () => {
-    fc.assert(
+  it('0-5 and 11+ are not adjacent; bucket boundaries are correct', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 5 }), fc.integer({ min: 11, max: 100 }), (low, high) => {
         expect(scoreOver('0-5', high)).toBe(0);
         expect(scoreOver('11+', low)).toBe(0);

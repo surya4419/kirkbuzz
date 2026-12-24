@@ -20,7 +20,7 @@ test('C7 an <img src=x onerror> chat message posted by a fan renders as literal 
   await page.goto('/signup');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel(/^Password/).fill('E2e-chat-pass-123');
-  await page.getByLabel(/^Display name/).fill(`e2e${stamp}`);
+  await page.getByLabel(/^Name/).fill(`e2e${stamp}`);
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page).toHaveURL(/\/$/);
 

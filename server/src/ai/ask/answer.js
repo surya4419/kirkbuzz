@@ -52,7 +52,7 @@ export function buildAnswer(intent, facts, names = (id) => id) {
       return ok(`The run rate is ${Number(facts.score.runRate).toFixed(2)} after ${facts.score.overs} overs in innings ${facts.innings}.`);
     case 'LAST_WICKET':
       if (!facts.found) return ok('No wicket has fallen yet.');
-      return ok(`${names(facts.batter)} was out (${facts.dismissal}) bowled by ${names(facts.bowler)} at ${facts.score.runs}/${facts.score.wickets} in over ${facts.over + 1}.`);
+      return ok(`${names(facts.batter)} was out (${facts.dismissal}) bowled by ${names(facts.bowler)} at ${facts.score.runs}/${facts.score.wickets} in over ${facts.over}.`);
     case 'TOP_SCORER':
       if (!facts.found) return ok(`No runs have been scored yet in innings ${facts.innings}.`);
       return ok(`The top scorer in innings ${facts.innings} is ${names(facts.playerId)} with ${plural(facts.runs, 'run', 'runs')}.`);
@@ -71,7 +71,7 @@ export function buildAnswer(intent, facts, names = (id) => id) {
       return ok(`Extras total ${plural(facts.total, 'run', 'runs')} in this match.`);
     case 'LAST_OVER':
       if (!facts.found) return ok('No over has been completed yet.');
-      return ok(`Over ${facts.over + 1} went for ${plural(facts.runs, 'run', 'runs')} with ${plural(facts.wickets, 'wicket', 'wickets')}.`);
+      return ok(`Over ${facts.over} went for ${plural(facts.runs, 'run', 'runs')} with ${plural(facts.wickets, 'wicket', 'wickets')}.`);
     default:
       return refusalUnknown();
   }

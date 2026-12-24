@@ -45,7 +45,7 @@ function makeSim(store, seed) {
   });
 }
 
-const arbAction = fc.constantFrom('ball', 'wicket', 'boundary', 'reset');
+const arbAction = fc.constantFrom('step', 'wicket', 'reset');
 const arbPhase = fc.array(arbAction, { minLength: 1, maxLength: 80 });
 
 describe('Property 15: Seq continuity across cycles and restarts', () => {
@@ -93,7 +93,7 @@ describe('Property 15: Seq continuity across cycles and restarts', () => {
 
   it('Property 15: first seq is 1 when no balls exist', async () => {
     const store = makeStore();
-    const r = await makeSim(store, 3).simulate('demo', 'ball');
+    const r = await makeSim(store, 3).simulate('demo', 'step');
     expect(r.seq).toBe(1);
   });
 
@@ -105,14 +105,14 @@ describe('Property 15: Seq continuity across cycles and restarts', () => {
         async (before, after) => {
           const store = makeStore();
           const sim = makeSim(store, 11);
-          for (let i = 0; i < before; i++) await sim.simulate('demo', 'ball');
+          for (let i = 0; i < before; i++) await sim.simulate('demo', 'step');
           const broadcasts = [];
           store.failOnce();
-          await expect(sim.simulate('demo', 'ball')).rejects.toThrow();
+          await expect(sim.simulate('demo', 'step')).rejects.toThrow();
           expect(store.balls.length).toBe(before);
           expect(sim.peek('demo').nextSeq).toBe(before + 1);
           for (let i = 0; i < after; i++) {
-            const r = await sim.simulate('demo', 'ball');
+            const r = await sim.simulate('demo', 'step');
             expect(r.seq).toBe(before + 1 + i);
           }
           expect(broadcasts.length).toBe(0);

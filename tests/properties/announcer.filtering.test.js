@@ -6,7 +6,7 @@ import { createAnnouncer, messagesForBall, SLOT_MS } from '../../web/src/store/a
 // **Validates: Requirements 16.4, 16.5**
 
 const ballArb = fc.record({
-  over: fc.integer({ min: 0, max: 19 }),
+  over: fc.integer({ min: 1, max: 20 }),
   ball: fc.integer({ min: 1, max: 6 }),
   runs: fc.constantFrom(0, 1, 2, 3, 4, 5, 6),
   extras: fc.constantFrom(0, 0, 1, 2),
@@ -44,11 +44,11 @@ function fakeTimers() {
 }
 
 const isAnnounceable = (b) =>
-  !!b.wicket || (!b.extras && (b.runs === 4 || b.runs === 6)) || (b.legal && b.ball === 6);
+  !!b.wicket || b.runs === 4 || b.runs === 6 || (b.legal && b.ball === 6); // runs are off the bat
 
 describe('Property 37: Announcement filtering and order', () => {
-  it('Property 37: only wickets, fours, sixes and over ends yield messages', () => {
-    fc.assert(
+  it('Property 37: only wickets, fours, sixes and over ends yield messages', async () => {
+    await fc.assert(
       fc.property(ballArb, (b) => {
         const msgs = messagesForBall(b);
         if (!isAnnounceable(b)) return msgs.length === 0;
@@ -58,8 +58,8 @@ describe('Property 37: Announcement filtering and order', () => {
     );
   });
 
-  it('Property 37: messages flush in arrival order, one per 1s slot, none dropped', () => {
-    fc.assert(
+  it('Property 37: messages flush in arrival order, one per 1s slot, none dropped', async () => {
+    await fc.assert(
       fc.property(fc.array(ballArb, { maxLength: 40 }), (balls) => {
         const t = fakeTimers();
         const got = [];

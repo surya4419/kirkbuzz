@@ -3,11 +3,13 @@ import { api } from '../api/client.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import StateView from '../components/StateView.jsx';
 
+// POST /api/matches/:id/simulate actions. A pause resumes by itself after 5 minutes.
 const ACTIONS = [
-  ['ball', 'Simulate ball'],
-  ['wicket', 'Simulate wicket'],
-  ['boundary', 'Simulate boundary'],
-  ['reset', 'Reset match'],
+  ['pause', 'Pause'],
+  ['start', 'Resume'],
+  ['step', 'Bowl one ball'],
+  ['wicket', 'Bowl a wicket'],
+  ['reset', 'Restart the match'],
 ];
 
 export default function Admin() {
@@ -43,7 +45,7 @@ export default function Admin() {
         method: 'POST',
         body: { action },
       });
-      setResult({ ok: true, text: `${action} done (seq ${d.seq})` });
+      setResult({ ok: true, text: `${action} done. Simulator is ${d.status}${d.seq ? `, last ball seq ${d.seq}` : ''}.` });
     } catch (e) {
       setResult({ ok: false, text: `${action} failed: ${e.message}` });
     } finally {
@@ -71,7 +73,7 @@ export default function Admin() {
             const id = String(m.id ?? m._id);
             return (
               <option key={id} value={id}>
-                {m.title ?? id}
+                {m.teamA && m.teamB ? `${m.teamA} vs ${m.teamB}` : id}
               </option>
             );
           })}

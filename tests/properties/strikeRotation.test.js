@@ -6,8 +6,8 @@ import { arbStateAndOutcome } from './generators.js';
 describe('strike rotation properties', () => {
   // Feature: krikbuzz-live, Property 4: Strike rotation
   // **Validates: Requirements 2.8, 2.9**
-  it('Property 4: Strike rotation - swap iff (odd runs run) XOR (sixth legal ball of an over)', () => {
-    fc.assert(
+  it('Property 4: Strike rotation - swap iff (odd runs run) XOR (sixth legal ball of an over)', async () => {
+    await fc.assert(
       fc.property(arbStateAndOutcome, ({ state, outcome }) => {
         const res = applyBall(state, outcome);
         expect(res.ok).toBe(true);

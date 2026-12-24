@@ -9,7 +9,7 @@ const squadNames = [...names.values()];
 const library = loadLibrary();
 
 const ball = (seq, extra = {}) => ({
-  _id: `id${seq}`, matchId: 'demo', seq, batter: 'f1', bowler: 'c7', runs: 1, extras: 0, extraType: null,
+  _id: `id${seq}`, matchId: 'demo', seq, batterId: 'f1', bowlerId: 'c7', batter: 'R. Varma', bowler: 'K. Das', runs: 1, extras: 0, extraType: null,
   totalRuns: 1, wicket: false, legal: true, ...extra,
 });
 
@@ -23,8 +23,9 @@ describe('I1-backfill', () => {
     for (const op of ops) {
       const { filter, update } = op.updateOne;
       expect(filter.$or).toEqual([{ commentary: '' }, { commentary: { $exists: false } }]);
-      expect(Object.keys(update.$set).sort()).toEqual(['commentary', 'commentarySource']);
-      expect(['library', 'template']).toContain(update.$set.commentarySource);
+      expect(Object.keys(update.$set).sort()).toEqual(['commentary', 'commentaryOrigin', 'commentarySource']);
+      expect(['library', 'template']).toContain(update.$set.commentaryOrigin);
+      expect(update.$set.commentarySource).toBe(update.$set.commentaryOrigin === 'library' ? 'ai' : 'template');
       expect(validateLine(update.$set.commentary, { squadNames }).ok).toBe(true);
     }
   });

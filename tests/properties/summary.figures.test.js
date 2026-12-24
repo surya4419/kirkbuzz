@@ -69,8 +69,8 @@ function makeService(h, { reply, watching }) {
 }
 
 describe('Property 33: Innings summary figures come from stored data', () => {
-  it('template summary has exactly 3 highlights and every figure is in the stored data', () => {
-    fc.assert(
+  it('template summary has exactly 3 highlights and every figure is in the stored data', async () => {
+    await fc.assert(
       fc.property(arbHistory, (h) => {
         const data = dataOf(h);
         expect(data).not.toBeNull();
@@ -88,8 +88,8 @@ describe('Property 33: Innings summary figures come from stored data', () => {
     );
   });
 
-  it('validateSummary rejects any summary containing a figure not in the data', () => {
-    fc.assert(
+  it('validateSummary rejects any summary containing a figure not in the data', async () => {
+    await fc.assert(
       fc.property(arbHistory, fc.integer({ min: 0, max: 2 }), fc.integer({ min: 0, max: 5000 }), (h, slot, extra) => {
         const data = dataOf(h);
         const allowed = storedFigures(data);
@@ -104,8 +104,8 @@ describe('Property 33: Innings summary figures come from stored data', () => {
     );
   });
 
-  it('validateSummary accepts summaries built only from data figures', () => {
-    fc.assert(
+  it('validateSummary accepts summaries built only from data figures', async () => {
+    await fc.assert(
       fc.property(arbHistory, fc.array(fc.nat(), { minLength: 3, maxLength: 3 }), (h, picks) => {
         const data = dataOf(h);
         const figs = [...storedFigures(data)];
@@ -117,8 +117,8 @@ describe('Property 33: Innings summary figures come from stored data', () => {
     );
   });
 
-  it('validateSummary rejects summaries without exactly 3 highlights', () => {
-    fc.assert(
+  it('validateSummary rejects summaries without exactly 3 highlights', async () => {
+    await fc.assert(
       fc.property(arbHistory, fc.constantFrom(0, 1, 2, 4), (h, n) => {
         const data = dataOf(h);
         const highlights = Array.from({ length: n }, () => `Total ${data.total}`);

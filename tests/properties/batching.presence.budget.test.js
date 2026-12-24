@@ -51,8 +51,8 @@ function makeUsageStore(initial = {}) {
 }
 
 describe('Property 30: Batching, presence and budget', () => {
-  it('Property 30: shouldRequestBatch is true only when watching and ballsSinceLastBatch >= batchSize', () => {
-    fc.assert(
+  it('Property 30: shouldRequestBatch is true only when watching and ballsSinceLastBatch >= batchSize', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -2, max: 50 }),
         fc.integer({ min: -2, max: 50 }),

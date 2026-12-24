@@ -18,12 +18,15 @@ import { createRingBuffer } from '../ws/ringBuffer.js';
 import { parseBallInterval } from '../config.js';
 import { createMatchQueue } from './matchQueue.js';
 import { sampleOutcome } from './sampler.js';
-import { newInningsState } from './roster.js';
+import { newInningsState, playerNameMap } from './roster.js';
+import { dismissalType, toBallRecord } from './record.js';
 import { shouldRequestAhead } from '../ai/batcher.js';
 
 export const DEMO_MATCH_ID = 'demo';
 export const RETRY_MS = 5000;
-export const ACTIONS = Object.freeze(['ball', 'wicket', 'boundary', 'reset']);
+/** Admin actions (spec section 7). pause auto-resumes after AUTO_RESUME_MS. */
+export const ACTIONS = Object.freeze(['start', 'pause', 'step', 'wicket', 'reset']);
+export const AUTO_RESUME_MS = 5 * 60 * 1000;
 const FOLD_LIMIT = 1000;
 
 const defaultTimers = {
@@ -31,11 +34,12 @@ const defaultTimers = {
   clearTimeout: (h) => clearTimeout(h),
 };
 
-/** Rebuild the engine Outcome that produced a stored ball. */
+/** Rebuild the engine Outcome that produced a stored ball record. */
 export function outcomeFromBall(b) {
-  if (!b.legal) return { type: b.extraType, runs: Math.max(0, (b.extras ?? 1) - 1) };
-  if (b.extraType === 'bye') return { type: 'bye', runs: b.extras };
-  if (b.wicket) return { type: 'wicket', dismissal: b.dismissal, runs: b.runs ?? 0 };
+  if (b.extraType === 'wide') return { type: 'wide', runs: Math.max(0, (b.extras ?? 1) - 1) };
+  if (b.extraType === 'noball') return { type: 'noball', runs: b.runs ?? 0 };
+  if (b.extraType === 'bye' || b.extraType === 'legbye') return { type: b.extraType, runs: b.extras };
+  if (b.wicket) return { type: 'wicket', dismissal: dismissalType(b), runs: b.runs ?? 0 };
   return { type: 'runs', runs: b.runs ?? 0 };
 }
 
@@ -79,6 +83,8 @@ export function createSimulator({
   lookAhead = null,
   presence = null, // { someoneWatching(): boolean }
   commentaryBatch = 0, // balls per Gemini batch; 0 disables batching
+  names = playerNameMap(),
+  autoResumeMs = AUTO_RESUME_MS,
 } = {}) {
   // Batches are requested ahead: when the plan holds <= floor(batch/2) unplayed balls (an empty plan
   // at start counts), so lines usually arrive before their balls are played.
@@ -99,8 +105,12 @@ export function createSimulator({
   /** matchId -> { state, nextSeq, cycle } committed state */
   const entries = new Map();
   let stopped = true;
+  let paused = false;
   let timer = null;
+  let resumeTimer = null;
+  let busy = false; // a tick or the initial load is running; it schedules the next tick itself
   let target = 0;
+  const status = () => (paused || stopped ? 'paused' : 'running');
 
   /** Load committed state from the store. Runs inside the queue. */
   async function ensureLoaded(matchId) {
@@ -115,7 +125,7 @@ export function createSimulator({
       const cycle = last?.cycle ?? 1;
       const current = stored.filter((b) => (b.cycle ?? 1) === cycle);
       const first = current[0];
-      const complete = first && first.innings === 1 && first.over === 0 && first.delivery === 1;
+      const complete = first && first.innings === 1 && first.over === 1 && first.delivery === 1;
       const folded = complete ? foldCycle(current) : null;
       entry = folded
         ? { state: folded, nextSeq: maxSeq + 1, cycle }
@@ -138,15 +148,15 @@ export function createSimulator({
       throw new AppError('VALIDATION', 400, `Delivery rejected: ${res.error.reason}`);
     }
     const c = commentaryFor ? commentaryFor(res.ball, entry.nextSeq) : null;
-    const record = {
+    const record = toBallRecord({
       matchId,
       seq: entry.nextSeq,
       cycle,
-      ...res.ball,
-      commentary: c?.text ?? '',
-      commentarySource: c?.source ?? 'template',
+      ball: res.ball,
+      names,
+      commentary: c,
       timestamp: clock.now(),
-    };
+    });
     await store.insertBall(record); // throws -> nothing committed, nothing broadcast
     entry.state = res.state;
     entry.cycle = cycle;
@@ -185,14 +195,39 @@ export function createSimulator({
   }
 
   const actionOutcome = {
-    ball: () => sampleOutcome(rng),
+    step: () => sampleOutcome(rng),
     wicket: () => ({ type: 'wicket', dismissal: 'bowled', runs: 0 }),
-    boundary: () => ({ type: 'runs', runs: rng() < 11 / 16 ? 4 : 6 }),
   };
 
+  function clearResume() {
+    if (resumeTimer !== null) timers.clearTimeout(resumeTimer);
+    resumeTimer = null;
+  }
+
+  /** Stop bowling until resume() or AUTO_RESUME_MS, so the public match never stays stopped. */
+  function pause() {
+    paused = true;
+    if (timer !== null) timers.clearTimeout(timer);
+    timer = null;
+    clearResume();
+    resumeTimer = timers.setTimeout(() => {
+      resumeTimer = null;
+      resume();
+    }, autoResumeMs);
+  }
+
+  function resume() {
+    clearResume();
+    if (!paused) return;
+    paused = false;
+    if (stopped || timer !== null || busy) return;
+    target = clock.now();
+    scheduleNext();
+  }
+
   /**
-   * Admin simulation. Rejects with NOT_FOUND (unknown match) or VALIDATION
-   * (unsupported action) before touching any state.
+   * Admin simulation: start | pause | step | wicket | reset. Resolves { status, seq }.
+   * Rejects with NOT_FOUND (unknown match) or VALIDATION (unsupported action) before any change.
    */
   async function simulate(matchId, action) {
     // isKnownMatch may be async (database lookup), so await it.
@@ -200,16 +235,27 @@ export function createSimulator({
     if (!ACTIONS.includes(action)) {
       throw new AppError('VALIDATION', 400, `Unsupported action. Use one of: ${ACTIONS.join(', ')}`);
     }
+    if (action === 'pause') {
+      pause();
+      return { status: status(), seq: (entries.get(matchId)?.nextSeq ?? 1) - 1 };
+    }
+    if (action === 'start') {
+      resume();
+      return { status: status(), seq: (entries.get(matchId)?.nextSeq ?? 1) - 1 };
+    }
     return queue.run(matchId, async () => {
       lookAhead?.invalidate?.(matchId); // planned outcomes no longer match
-      if (action === 'reset') return reset(matchId);
+      if (action === 'reset') {
+        const r = await reset(matchId);
+        return { status: status(), seq: r.seq };
+      }
       const record = await deliver(matchId, actionOutcome[action]);
-      return { ok: true, seq: record.seq };
+      return { status: status(), seq: record.seq };
     });
   }
 
   function scheduleNext() {
-    if (stopped) return;
+    if (stopped || paused) return;
     target += interval;
     let delay = target - clock.now();
     if (delay < 0) {
@@ -254,7 +300,8 @@ export function createSimulator({
 
   async function tick() {
     timer = null;
-    if (stopped) return;
+    if (stopped || paused) return;
+    busy = true;
     try {
       await queue.run(DEMO_MATCH_ID, async () => {
         await deliver(DEMO_MATCH_ID, (seq) => lookAhead?.take?.(seq) ?? sampleOutcome(rng));
@@ -263,18 +310,22 @@ export function createSimulator({
     } catch (err) {
       onError(err);
     }
+    busy = false;
     scheduleNext();
   }
 
   async function init() {
     if (stopped) return;
+    busy = true;
     try {
       await queue.run(DEMO_MATCH_ID, () => ensureLoaded(DEMO_MATCH_ID));
     } catch (err) {
       onError(err);
+      busy = false;
       if (!stopped) timer = timers.setTimeout(init, RETRY_MS);
       return;
     }
+    busy = false;
     if (stopped) return;
     timer = null;
     target = clock.now();
@@ -293,7 +344,10 @@ export function createSimulator({
       stopped = true;
       if (timer !== null) timers.clearTimeout(timer);
       timer = null;
+      clearResume();
     },
+    /** 'running' or 'paused' (stopped counts as paused). */
+    status,
     simulate,
     /**
      * Committed { state, cycle, nextSeq } for a match, loading it from the store if needed.

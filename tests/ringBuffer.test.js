@@ -21,8 +21,8 @@ describe('ring buffer', () => {
     expect(r.since(8)).toEqual([]);
   });
 
-  it('property: since(n) equals the stored tail when covered', () => {
-    fc.assert(
+  it('property: since(n) equals the stored tail when covered', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 40 }), fc.integer({ min: 0, max: 45 }), (count, n) => {
         const r = createRingBuffer(10);
         balls(1, count).forEach((b) => r.push(b));

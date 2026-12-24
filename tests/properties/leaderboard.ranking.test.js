@@ -9,7 +9,7 @@ const entriesArb = fc
       ...ids.map((id) =>
         fc.record({
           userId: fc.constant(`u${String(id).padStart(4, '0')}`),
-          displayName: fc.string({ maxLength: 8 }),
+          name: fc.string({ maxLength: 8 }),
           points: fc.integer({ min: 0, max: 6 }),
           createdAt: fc.integer({ min: 0, max: 5 }).map((n) => new Date(1_700_000_000_000 + n * 1000)),
         }),
@@ -20,8 +20,8 @@ const entriesArb = fc
 describe('leaderboard ordering and ranking properties', () => {
   // Feature: krikbuzz-live, Property 23: Leaderboard ordering and ranking
   // **Validates: Requirements 10.1, 10.2, 10.3**
-  it('Property 23: Leaderboard ordering and ranking - order, shared lowest rank, cap, determinism, purity', () => {
-    fc.assert(
+  it('Property 23: Leaderboard ordering and ranking - order, shared lowest rank, cap, determinism, purity', async () => {
+    await fc.assert(
       fc.property(entriesArb, fc.integer(), (entries, seed) => {
         const snapshot = JSON.stringify(entries);
         const out = rank(entries);
@@ -65,9 +65,9 @@ describe('leaderboard ordering and ranking properties', () => {
   it('Property 23: example - points 5,5,1 rank 1,1,3', () => {
     const d = new Date(0);
     const out = rank([
-      { userId: 'c', displayName: 'C', points: 1, createdAt: d },
-      { userId: 'b', displayName: 'B', points: 5, createdAt: d },
-      { userId: 'a', displayName: 'A', points: 5, createdAt: d },
+      { userId: 'c', name: 'C', points: 1, createdAt: d },
+      { userId: 'b', name: 'B', points: 5, createdAt: d },
+      { userId: 'a', name: 'A', points: 5, createdAt: d },
     ]);
     expect(out.map((o) => [o.userId, o.rank])).toEqual([['a', 1], ['b', 1], ['c', 3]]);
   });

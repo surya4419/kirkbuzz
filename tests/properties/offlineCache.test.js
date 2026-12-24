@@ -28,9 +28,9 @@ function refModel(views, max) {
 describe('offline cache properties', () => {
   // Feature: krikbuzz-live, Property 39: Offline scorecard cache keeps the 10 most recently viewed
   // **Validates: Requirements 17.2**
-  it('Property 39: touch matches the reference model for any view sequence', () => {
+  it('Property 39: touch matches the reference model for any view sequence', async () => {
     expect(MAX_MATCHES).toBe(10);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(smallIdArb, { maxLength: 60 }), (views) => {
         let order = [];
         const allEvicted = [];
@@ -55,8 +55,8 @@ describe('offline cache properties', () => {
 
   // Feature: krikbuzz-live, Property 39: Offline scorecard cache keeps the 10 most recently viewed
   // **Validates: Requirements 17.2**
-  it('Property 39: touch with arbitrary max, evicted are exactly the least recently viewed; inputs not mutated', () => {
-    fc.assert(
+  it('Property 39: touch with arbitrary max, evicted are exactly the least recently viewed; inputs not mutated', async () => {
+    await fc.assert(
       fc.property(fc.array(smallIdArb, { maxLength: 40 }), fc.integer({ min: 1, max: 14 }), smallIdArb, (views, max, extra) => {
         let order = [];
         for (const v of views) order = touch(order, v, max).order;
@@ -79,8 +79,8 @@ describe('offline cache properties', () => {
 
   // Feature: krikbuzz-live, Property 39: Offline scorecard cache keeps the 10 most recently viewed
   // **Validates: Requirements 17.2**
-  it('Property 39: scorecardMatchId matches only /api/matches/:id', () => {
-    fc.assert(
+  it('Property 39: scorecardMatchId matches only /api/matches/:id', async () => {
+    await fc.assert(
       fc.property(idArb, fc.constantFrom('balls', 'chat', 'summary', 'predictions', 'x/y'), (id, sub) => {
         expect(scorecardMatchId(`/api/matches/${id}`)).toBe(id);
         expect(scorecardMatchId(`http://example.com/api/matches/${id}?x=1`)).toBe(id);
@@ -96,10 +96,10 @@ describe('offline cache properties', () => {
 
   // Feature: krikbuzz-live, Property 39: Offline scorecard cache keeps the 10 most recently viewed
   // **Validates: Requirements 17.2**
-  it('Property 39: isNeverCached rejects non-GET, auth header and sensitive paths', () => {
+  it('Property 39: isNeverCached rejects non-GET, auth header and sensitive paths', async () => {
     const sensitive = ['/api/auth/login', '/api/auth', '/api/chat', '/api/chat/m1', '/api/predictions', '/api/predictions/x', '/api/me', '/api/me/x', '/ws', '/ws/'];
     const cacheable = ['/api/matches', '/api/matches/m1', '/', '/index.html', '/assets/app.js', '/api/authors', '/wsx'];
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.constantFrom('GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD'),
         fc.boolean(),
@@ -115,9 +115,9 @@ describe('offline cache properties', () => {
 
   // Feature: krikbuzz-live, Property 39: Offline scorecard cache keeps the 10 most recently viewed
   // **Validates: Requirements 17.2**
-  it('Property 39: staleCacheNames returns only old krikbuzz-* names', () => {
+  it('Property 39: staleCacheNames returns only old krikbuzz-* names', async () => {
     const current = [policy.SHELL_CACHE, policy.SCORECARD_CACHE];
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(fc.oneof(fc.string({ maxLength: 12 }), fc.string({ maxLength: 8 }).map((s) => 'krikbuzz-' + s), fc.constantFrom(...current)), { maxLength: 20 }),
         (names) => {

@@ -158,7 +158,10 @@ export function createHub({
       } catch {
         return;
       }
-      if (msg && msg.type === 'visibility') presence.setVisibility(socket, msg.state);
+      // { type: 'visibility', visible: false } (spec section 24).
+      if (msg && msg.type === 'visibility' && typeof msg.visible === 'boolean') {
+        presence.setVisibility(socket, msg.visible ? 'visible' : 'hidden');
+      }
     });
 
     try {

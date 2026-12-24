@@ -14,8 +14,8 @@ export const INDEX_SPECS = [
   ['chats', { matchId: 1, createdAt: -1 }, {}],
   ['users', { email: 1 }, { unique: true }],
   ['predictions', PREDICTION_UNIQUE_KEY, { unique: true }],
-  ['predictions', { matchId: 1, innings: 1, over: 1, scored: 1 }, {}],
-  ['users', { points: -1, createdAt: 1, _id: 1 }, {}],
+  ['predictions', { matchId: 1, cycle: 1, innings: 1, over: 1, points: 1 }, {}],
+  ['predictions', { matchId: 1, userId: 1 }, {}],
   ['pushSubs', { endpoint: 1 }, { unique: true }],
   ['commentary', { key: 1 }, { unique: true }],
 ];

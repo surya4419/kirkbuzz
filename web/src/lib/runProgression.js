@@ -24,7 +24,7 @@ export function runProgression(balls, { cycle, innings } = {}) {
   for (const over of [...perOver.keys()].sort((a, b) => a - b)) {
     const e = perOver.get(over);
     cum += e.runs;
-    if (e.legal >= 6) out.push({ over: over + 1, runs: cum });
+    if (e.legal >= 6) out.push({ over, runs: cum });
   }
   return out;
 }

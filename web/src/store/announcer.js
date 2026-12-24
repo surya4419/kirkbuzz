@@ -8,11 +8,13 @@ export const SLOT_MS = 1000;
 export function messagesForBall(ball) {
   if (!ball) return [];
   const out = [];
-  const where = ball.over != null && ball.ball != null ? ` (${ball.over}.${ball.ball})` : '';
+  // over is 1-based: the second ball of over 7 reads "6.2".
+  const where = ball.over != null && ball.ball != null ? ` (${ball.over - 1}.${ball.ball})` : '';
   if (ball.wicket) out.push(`Wicket${where}`);
-  else if (!ball.extras && ball.runs === 4) out.push(`Four${where}`);
-  else if (!ball.extras && ball.runs === 6) out.push(`Six${where}`);
-  if (ball.legal && ball.ball === 6) out.push(`End of over ${Number(ball.over) + 1}`);
+  // runs are off the bat, so a four hit off a no ball is announced too.
+  else if (ball.runs === 4) out.push(`Four${where}`);
+  else if (ball.runs === 6) out.push(`Six${where}`);
+  if (ball.legal && ball.ball === 6) out.push(`End of over ${ball.over}`);
   return out;
 }
 

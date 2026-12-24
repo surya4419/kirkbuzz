@@ -6,8 +6,8 @@ const contents = (r) => (r.size() === 0 ? [] : r.since(r.oldestSeq() - 1).map((b
 
 describe('Property 11: Ring buffer keeps the last 500', () => {
   /** **Validates: Requirements 7.17** */
-  it('holds min(n, 500) most recent balls in order', () => {
-    fc.assert(
+  it('holds min(n, 500) most recent balls in order', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 1500 }), fc.integer({ min: 1, max: 10000 }), (n, first) => {
         const r = createRingBuffer();
         const all = Array.from({ length: n }, (_, i) => ({ seq: first + i }));
@@ -25,8 +25,8 @@ describe('Property 11: Ring buffer keeps the last 500', () => {
   });
 
   /** **Validates: Requirements 7.17** */
-  it('the 501st push discards exactly the oldest', () => {
-    fc.assert(
+  it('the 501st push discards exactly the oldest', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 10000 }), (first) => {
         const r = createRingBuffer();
         for (let i = 0; i < RING_CAPACITY; i++) r.push({ seq: first + i });

@@ -10,8 +10,8 @@ describe('Property 17: Client store merge', () => {
    * Feature: krikbuzz-live, Property 17: Client store merge
    * **Validates: Requirements 8.1, 8.3, 8.5**
    */
-  it('Property 17: Client store merge - arbitrary order, duplicates and gaps, then gap fill', () => {
-    fc.assert(
+  it('Property 17: Client store merge - arbitrary order, duplicates and gaps, then gap fill', async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.integer({ min: 1, max: 40 }), { maxLength: 80 }),
         (seqs) => {

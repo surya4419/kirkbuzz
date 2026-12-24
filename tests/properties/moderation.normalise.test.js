@@ -52,8 +52,8 @@ const surroundArb = fc.string({ maxLength: 12 }).filter((s) => !/[\u0300-\u036f]
 describe('moderation normalisation and blocklist matching properties', () => {
   // Feature: krikbuzz-live, Property 24: Moderation normalisation and blocklist matching
   // **Validates: Requirements 11.5, 11.6, 11.7**
-  it('Property 24: Moderation normalisation and blocklist matching - normalise is idempotent', () => {
-    fc.assert(
+  it('Property 24: Moderation normalisation and blocklist matching - normalise is idempotent', async () => {
+    await fc.assert(
       fc.property(fc.string({ unit: 'binary', maxLength: 60 }), (s) => {
         const once = normalise(s);
         expect(normalise(once)).toBe(once);
@@ -62,8 +62,8 @@ describe('moderation normalisation and blocklist matching properties', () => {
     );
   });
 
-  it('Property 24: Moderation normalisation and blocklist matching - lower-cases, strips Latin accents, maps substitutions', () => {
-    fc.assert(
+  it('Property 24: Moderation normalisation and blocklist matching - lower-cases, strips Latin accents, maps substitutions', async () => {
+    await fc.assert(
       fc.property(fc.string({ maxLength: 40 }), fc.constantFrom(...ACCENTS), (s, acc) => {
         expect(normalise(s)).toBe(normalise(s).toLowerCase());
         expect(normalise('A' + acc + 'b')).toBe('ab');
@@ -75,8 +75,8 @@ describe('moderation normalisation and blocklist matching properties', () => {
     expect(normalise('ABC')).toBe('abc');
   });
 
-  it('Property 24: Moderation normalisation and blocklist matching - collapses runs of 3+ identical chars to 2', () => {
-    fc.assert(
+  it('Property 24: Moderation normalisation and blocklist matching - collapses runs of 3+ identical chars to 2', async () => {
+    await fc.assert(
       fc.property(fc.constantFrom('b', 'k', 'x', 'ग', 'ల'), fc.integer({ min: 3, max: 12 }), (ch, n) => {
         expect(normalise(ch.repeat(n))).toBe(ch + ch);
       }),
@@ -86,10 +86,10 @@ describe('moderation normalisation and blocklist matching properties', () => {
     expect(normalise('aab')).toBe('aab');
   });
 
-  it('Property 24: Moderation normalisation and blocklist matching - Devanagari and Telugu are kept intact', () => {
+  it('Property 24: Moderation normalisation and blocklist matching - Devanagari and Telugu are kept intact', async () => {
     const indic = allTerms.filter((t) => /[\u0900-\u097f\u0c00-\u0c7f]/.test(t));
     expect(indic.length).toBeGreaterThan(0);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...indic), (t) => {
         // Collapsing only affects 3+ runs; terms have none, so they must be unchanged.
         expect(normalise(t)).toBe(t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
@@ -98,8 +98,8 @@ describe('moderation normalisation and blocklist matching properties', () => {
     );
   });
 
-  it('Property 24: Moderation normalisation and blocklist matching - plain blocklist terms are detected when embedded', () => {
-    fc.assert(
+  it('Property 24: Moderation normalisation and blocklist matching - plain blocklist terms are detected when embedded', async () => {
+    await fc.assert(
       fc.property(termArb, surroundArb, surroundArb, (term, pre, post) => {
         expect(moderate(`${pre} ${term} ${post}`).abusive).toBe(true);
         expect(moderate(term).abusive).toBe(true);
@@ -108,8 +108,8 @@ describe('moderation normalisation and blocklist matching properties', () => {
     );
   });
 
-  it('Property 24: Moderation normalisation and blocklist matching - detected after case, accent, substitution and repetition obfuscation', () => {
-    fc.assert(
+  it('Property 24: Moderation normalisation and blocklist matching - detected after case, accent, substitution and repetition obfuscation', async () => {
+    await fc.assert(
       fc.property(
         termArb.chain((term) => fc.record({ term: fc.constant(term), plan: planArb([...term].length) })),
         fc.record({ caseChange: fc.boolean(), accents: fc.boolean(), subst: fc.boolean(), repeat: fc.boolean() }),
@@ -124,8 +124,8 @@ describe('moderation normalisation and blocklist matching properties', () => {
     );
   });
 
-  it('Property 24: Moderation normalisation and blocklist matching - clean text from safe words is not flagged', () => {
-    fc.assert(
+  it('Property 24: Moderation normalisation and blocklist matching - clean text from safe words is not flagged', async () => {
+    await fc.assert(
       fc.property(safeTextArb, (text) => {
         expect(moderate(text).abusive).toBe(false);
       }),

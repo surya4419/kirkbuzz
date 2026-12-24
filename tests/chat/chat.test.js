@@ -26,9 +26,9 @@ function fakeGemini(reply = () => ({ ok: true, text: '{"abusive": false}' })) {
 
 function setup({ gemini = fakeGemini(), abuseTimeoutMs, seed = [] } = {}) {
   const users = new Map([
-    ['fan1', { id: 'fan1', role: 'fan', displayName: 'Asha' }],
-    ['fan2', { id: 'fan2', role: 'fan', displayName: 'Ravi' }],
-    ['admin1', { id: 'admin1', role: 'admin', displayName: 'Boss' }],
+    ['fan1', { id: 'fan1', role: 'fan', name: 'Asha' }],
+    ['fan2', { id: 'fan2', role: 'fan', name: 'Ravi' }],
+    ['admin1', { id: 'admin1', role: 'admin', name: 'Boss' }],
   ]);
   const rows = [...seed];
   const chats = {
@@ -77,12 +77,12 @@ describe('C1 store and broadcast', () => {
     const start = Date.now();
     const res = await post('  What a shot!  ');
     expect(res.status).toBe(201);
-    expect(res.body.message).toMatchObject({ userId: 'fan1', displayName: 'Asha', text: 'What a shot!' });
+    expect(res.body.message).toMatchObject({ userId: 'fan1', name: 'Asha', text: 'What a shot!' });
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ matchId: MATCH, userId: 'fan1', text: 'What a shot!' });
     expect(broadcasts).toHaveLength(1);
     expect(broadcasts[0].matchId).toBe(MATCH);
-    expect(broadcasts[0].msg).toMatchObject({ type: 'chat', text: 'What a shot!', displayName: 'Asha' });
+    expect(broadcasts[0].msg).toMatchObject({ type: 'chat', text: 'What a shot!', name: 'Asha' });
     expect(broadcasts[0].at - start).toBeLessThan(1000);
   });
 });
@@ -227,11 +227,11 @@ describe('C7 recent chat query', () => {
       _id: `s${String(i).padStart(2, '0')}`,
       matchId: MATCH,
       userId: 'fan1',
-      displayName: 'Asha',
+      name: 'Asha',
       text: `msg ${i}`,
       createdAt: new Date(base + i * 1000),
     }));
-    seed.push({ _id: 'other', matchId: 'other', userId: 'fan1', displayName: 'Asha', text: 'elsewhere', createdAt: new Date(base + 99_000) });
+    seed.push({ _id: 'other', matchId: 'other', userId: 'fan1', name: 'Asha', text: 'elsewhere', createdAt: new Date(base + 99_000) });
     const { list } = setup({ seed });
     const res = await list();
     expect(res.status).toBe(200);
@@ -241,7 +241,7 @@ describe('C7 recent chat query', () => {
     expect(texts[49]).toBe('msg 59');
     const times = res.body.messages.map((m) => m.createdAt);
     expect([...times].sort()).toEqual(times);
-    expect(Object.keys(res.body.messages[0]).sort()).toEqual(['createdAt', 'displayName', 'id', 'text']);
+    expect(Object.keys(res.body.messages[0]).sort()).toEqual(['createdAt', 'id', 'name', 'text', 'userId']);
   });
 
   it('C7 GET returns an empty list for a match with no messages', async () => {

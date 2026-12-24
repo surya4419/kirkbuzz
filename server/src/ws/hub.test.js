@@ -119,7 +119,7 @@ describe('hub', () => {
     expect(b.terminated).toBe(true);
     expect(a.seqs()).toEqual([2]);
     a.emit('message', Buffer.from('not json'));
-    a.emit('message', Buffer.from(JSON.stringify({ type: 'visibility', state: 'hidden' })));
+    a.emit('message', Buffer.from(JSON.stringify({ type: 'visibility', visible: false })));
     expect(hub.someoneWatching()).toBe(false);
     a.emit('close');
     expect(hub.viewerCount()).toBe(0);

@@ -152,7 +152,7 @@ describe('push outside the critical path', () => {
       sim.simulate('demo', 'wicket'),
       new Promise((resolve) => setTimeout(() => resolve('STUCK'), 1000)),
     ]);
-    expect(result).toMatchObject({ ok: true, seq: 1 });
+    expect(result).toMatchObject({ seq: 1 }); // loop not started, so status is 'paused'
     expect(balls).toHaveLength(1);
     expect(balls[0].wicket).toBe(true);
     await vi.waitFor(() => expect(webpush.sendNotification).toHaveBeenCalledTimes(1));

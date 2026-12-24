@@ -5,8 +5,8 @@ import { formatOvers, runRate } from '../../server/src/engine/format.js';
 describe('overs and run-rate formatting properties', () => {
   // Feature: krikbuzz-live, Property 8: Overs and run-rate formatting
   // **Validates: Requirements 2.6, 2.7**
-  it('Property 8: Overs and run-rate formatting - overs string and 2-decimal run rate', () => {
-    fc.assert(
+  it('Property 8: Overs and run-rate formatting - overs string and 2-decimal run rate', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 120 }), fc.integer({ min: 0, max: 720 }), (legalBalls, runs) => {
         expect(formatOvers(legalBalls)).toBe(`${Math.floor(legalBalls / 6)}.${legalBalls % 6}`);
 

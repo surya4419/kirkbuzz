@@ -1,19 +1,17 @@
-import StateView from './StateView.jsx';
-import { batterRows, bowlerRows, dismissalText, fallOfWickets } from '../screens/matchCentreHelpers.js';
-
 import { useState } from 'react';
+import StateView from './StateView.jsx';
 import { runProgression } from '../lib/runProgression.js';
 
 const W = 320;
 const H = 180;
 const PAD = { l: 36, r: 12, t: 12, b: 32 };
 
-function ProgressionChart({ balls, state }) {
+function ProgressionChart({ balls, current }) {
   const list = Array.isArray(balls) ? balls : [];
-  const cycle = state?.cycle ?? list[list.length - 1]?.cycle ?? null;
+  const cycle = list[list.length - 1]?.cycle ?? null;
   const inningsList = [...new Set(list.filter((b) => cycle == null || (b.cycle ?? null) === cycle).map((b) => b.innings))].sort();
   const [picked, setPicked] = useState(null);
-  const innings = inningsList.includes(picked) ? picked : state?.innings ?? inningsList[0] ?? 1;
+  const innings = inningsList.includes(picked) ? picked : current ?? inningsList[0] ?? 1;
   const series = runProgression(list, { cycle, innings });
   const maxOver = Math.max(1, ...series.map((p) => p.over));
   const maxRuns = Math.max(1, ...series.map((p) => p.runs));
@@ -77,86 +75,100 @@ function ProgressionChart({ balls, state }) {
 }
 
 const th = 'px-2 py-1 text-left font-bold';
-const td = 'px-2 py-1 font-score';
+const td = 'px-2 py-1 font-score tabular-nums';
 
-/** Scorecard tab: batters, bowlers, extras and fall of wickets for the current innings. */
-export default function ScorecardTab({ state, balls, names = {} }) {
-  if (!state) return <StateView kind="empty" heading="No scorecard yet">The scorecard appears once play starts.</StateView>;
-  const nm = (id) => names[id] ?? id;
-  const batters = batterRows(state);
-  const bowlers = bowlerRows(state);
-  const fow = fallOfWickets(balls, state.innings);
-  const ex = state.extras ?? { wide: 0, noball: 0, bye: 0, total: 0 };
-
+/** One innings card from the server's Innings object (spec section 22). */
+function InningsCard({ inn }) {
+  const ex = inn.extras;
   return (
-    <div className="space-y-4">
-      <p className="font-bold">
-        Innings {state.innings}: {state.runs}/{state.wickets}
+    <section aria-labelledby={`sc-inn-${inn.innings}`} data-testid={`innings-${inn.innings}`} className="space-y-3">
+      <h2 id={`sc-inn-${inn.innings}`} className="font-display text-xl font-bold">
+        {inn.battingTeam}: {inn.runs}/{inn.wickets} <span className="text-base font-normal text-ink-muted">({inn.overs} ov, RR {Number(inn.runRate).toFixed(2)})</span>
+      </h2>
+      {inn.target != null ? <p className="text-sm">Target {inn.target}</p> : null}
+      <h3 className="font-display text-lg font-bold">Batting</h3>
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <caption className="sr-only">Batting, innings {inn.innings}</caption>
+          <thead>
+            <tr><th scope="col" className={th}>Batter</th><th scope="col" className={th}>R</th><th scope="col" className={th}>B</th><th scope="col" className={th}>4s</th><th scope="col" className={th}>6s</th><th scope="col" className={th}>SR</th></tr>
+          </thead>
+          <tbody>
+            {inn.batting.map((b) => (
+              <tr key={b.playerId} className="border-t border-border">
+                <td className="px-2 py-1">
+                  {b.name}
+                  {b.onStrike ? <span aria-label="on strike">*</span> : null}
+                  <span className="block text-sm text-ink-muted">{b.dismissal}</span>
+                </td>
+                <td className={td}>{b.runs}</td><td className={td}>{b.balls}</td><td className={td}>{b.fours}</td><td className={td}>{b.sixes}</td><td className={td}>{b.strikeRate.toFixed(2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <h3 className="font-display text-lg font-bold">Extras</h3>
+      <p data-testid="extras">
+        {ex.total} (wd {ex.wides}, nb {ex.noBalls}, b {ex.byes}, lb {ex.legByes})
       </p>
-      <section aria-labelledby="sc-bat">
-        <h2 id="sc-bat" className="font-display text-lg font-bold">Batting</h2>
+      <h3 className="font-display text-lg font-bold">Bowling</h3>
+      {inn.bowling.length === 0 ? (
+        <p className="text-ink-muted">No overs bowled yet.</p>
+      ) : (
         <div className="overflow-x-auto">
           <table className="w-full">
+            <caption className="sr-only">Bowling, innings {inn.innings}</caption>
             <thead>
-              <tr><th className={th}>Batter</th><th className={th}>R</th><th className={th}>B</th><th className={th}>4s</th><th className={th}>6s</th><th className={th}>SR</th></tr>
+              <tr><th scope="col" className={th}>Bowler</th><th scope="col" className={th}>O</th><th scope="col" className={th}>M</th><th scope="col" className={th}>R</th><th scope="col" className={th}>W</th><th scope="col" className={th}>Econ</th></tr>
             </thead>
             <tbody>
-              {batters.map((b) => (
-                <tr key={b.id} className="border-t border-border">
-                  <td className="px-2 py-1">
-                    {nm(b.id)}{b.onStrike ? '*' : ''}
-                    <span className="block text-sm text-ink-muted">{b.out ? dismissalText(b.dismissal) : 'not out'}</span>
-                  </td>
-                  <td className={td}>{b.runs}</td><td className={td}>{b.balls}</td><td className={td}>{b.fours}</td><td className={td}>{b.sixes}</td><td className={td}>{b.strikeRate}</td>
+              {inn.bowling.map((b) => (
+                <tr key={b.playerId} className="border-t border-border">
+                  <td className="px-2 py-1">{b.name}{b.current ? <span className="sr-only"> (bowling)</span> : null}</td>
+                  <td className={td}>{b.overs}</td><td className={td}>{b.maidens}</td><td className={td}>{b.runs}</td><td className={td}>{b.wickets}</td><td className={td}>{b.economy.toFixed(2)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      </section>
-      <section aria-labelledby="sc-bowl">
-        <h2 id="sc-bowl" className="font-display text-lg font-bold">Bowling</h2>
-        {bowlers.length === 0 ? (
-          <p className="text-ink-muted">No overs bowled yet.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr><th className={th}>Bowler</th><th className={th}>O</th><th className={th}>R</th><th className={th}>W</th><th className={th}>Econ</th></tr>
-              </thead>
-              <tbody>
-                {bowlers.map((b) => (
-                  <tr key={b.id} className="border-t border-border">
-                    <td className="px-2 py-1">{nm(b.id)}</td>
-                    <td className={td}>{b.overs}</td><td className={td}>{b.runs}</td><td className={td}>{b.wickets}</td><td className={td}>{b.economy}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-      <section aria-labelledby="sc-ex">
-        <h2 id="sc-ex" className="font-display text-lg font-bold">Extras</h2>
-        <p data-testid="extras">
-          {ex.total} (wd {ex.wide}, nb {ex.noball}, b {ex.bye})
-        </p>
-      </section>
-      <section aria-labelledby="sc-fow">
-        <h2 id="sc-fow" className="font-display text-lg font-bold">Fall of wickets</h2>
-        {fow.length === 0 ? (
+      )}
+      <div>
+        <h3 className="font-display text-lg font-bold">Fall of wickets</h3>
+        {inn.fallOfWickets.length === 0 ? (
           <p className="text-ink-muted">No wickets yet.</p>
         ) : (
-          <ol data-testid="fow" className="space-y-1">
-            {fow.map((f) => (
-              <li key={`${f.wicket}-${f.over}`}>
-                {f.runs}-{f.wicket} ({nm(f.batter)}, {f.over} ov)
+          <ol data-testid="fow" className="flex flex-wrap gap-x-3 text-sm">
+            {inn.fallOfWickets.map((f) => (
+              <li key={f.wicket}>
+                {f.runs}-{f.wicket} ({f.player}, {f.over} ov)
               </li>
             ))}
           </ol>
         )}
-      </section>
-      <ProgressionChart balls={balls} state={state} />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Scorecard tab: one card per innings of the current cycle (newest first), then the run chart.
+ * `innings` comes from GET /api/matches/:id; `balls` are the current cycle's balls.
+ */
+export default function ScorecardTab({ innings = [], balls = [], result = null, onRetry, failed = false }) {
+  if (failed && innings.length === 0) {
+    return <StateView kind="error" heading="Couldn't load the scorecard." onRetry={onRetry} />;
+  }
+  if (innings.length === 0) {
+    return <StateView kind="empty" heading="No scorecard yet">The scorecard appears once play starts.</StateView>;
+  }
+  const ordered = [...innings].sort((a, b) => b.innings - a.innings);
+  return (
+    <div className="space-y-6">
+      {result ? <p className="font-bold text-accent">{result}</p> : null}
+      {ordered.map((inn) => (
+        <InningsCard key={inn.innings} inn={inn} />
+      ))}
+      <ProgressionChart balls={balls} current={ordered[0].innings} />
     </div>
   );
 }

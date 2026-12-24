@@ -40,10 +40,11 @@ export function buildAbusePrompt(text) {
   );
 }
 
+/** Chat = { id, userId, name, text, createdAt } (spec section 22). */
 const publicMessage = (m) => ({
   id: String(m.id ?? m._id),
-  userId: m.userId == null ? undefined : String(m.userId),
-  displayName: m.displayName,
+  userId: m.userId == null ? null : String(m.userId),
+  name: m.name ?? m.displayName ?? 'Fan',
   text: m.text,
   createdAt: m.createdAt instanceof Date ? m.createdAt.toISOString() : new Date(m.createdAt).toISOString(),
 });
@@ -107,15 +108,15 @@ export function createChatService({
       if ((await geminiVerdict(normalised, text)) === true) throw abuse();
 
       const user = await users.findById(String(userId));
-      const displayName = user?.displayName ?? 'Fan';
+      const name = user?.name ?? 'Fan';
       const stored = await chats.create({
         matchId: String(matchId),
         userId: String(userId),
-        displayName,
+        name,
         text,
         createdAt: new Date(clock.now()),
       });
-      const message = publicMessage({ ...stored, displayName, text, userId });
+      const message = publicMessage({ ...stored, name, text, userId });
       try {
         broadcastMessage(String(matchId), { type: 'chat', ...message });
       } catch {
@@ -128,10 +129,7 @@ export function createChatService({
     async list(matchId) {
       const rows = await chats.recent(String(matchId), CHAT_HISTORY);
       return rows
-        .map((m) => {
-          const { id, displayName, text, createdAt } = publicMessage(m);
-          return { id, displayName, text, createdAt };
-        })
+        .map(publicMessage)
         .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : 1));
     },
   };

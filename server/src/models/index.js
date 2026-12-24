@@ -17,34 +17,27 @@ function define(name, collection, definition, options = {}) {
 export const User = define('User', 'users', {
   email: { type: String, required: true, lowercase: true, trim: true },
   passwordHash: { type: String, required: true },
-  displayName: { type: String, required: true },
+  name: { type: String, required: true },
   role: { type: String, enum: ['fan', 'admin'], default: 'fan' },
-  points: { type: Number, default: 0 },
   createdAt: { type: Date, default: Date.now },
 });
 
 export const Match = define('Match', 'matches', {
   _id: { type: String },
-  title: { type: String, required: true },
-  teams: [
-    {
-      _id: false,
-      id: { type: String, required: true },
-      name: { type: String, required: true },
-      players: [String],
-    },
-  ],
+  teamA: { type: String, required: true },
+  teamB: { type: String, required: true },
   status: { type: String, default: 'live' },
-  cycle: { type: Number, default: 1 },
+  currentCycle: { type: Number, default: 1 },
+  lastSeq: { type: Number, default: 0 },
   createdAt: { type: Date, default: Date.now },
 });
 
 export const Player = define('Player', 'players', {
   _id: { type: String },
   matchId: { type: String, required: true },
-  teamId: { type: String, required: true },
+  team: { type: String, required: true },
   name: { type: String, required: true },
-  role: { type: String, required: true },
+  kind: { type: String, enum: ['batter', 'wicketkeeper', 'bowler'], required: true },
   order: { type: Number, required: true },
 });
 
@@ -57,7 +50,10 @@ export const Ball = define('Ball', 'balls', {
   ball: Number,
   delivery: Number,
   legal: Boolean,
-  batter: String,
+  batterId: String,
+  nonStrikerId: String,
+  bowlerId: String,
+  batter: String, // display name
   nonStriker: String,
   bowler: String,
   runs: Number,
@@ -75,8 +71,9 @@ export const Ball = define('Ball', 'balls', {
     target: { type: Number, default: null },
   },
   commentary: String,
-  commentarySource: String,
-  timestamp: Number,
+  commentarySource: String, // 'ai' | 'template'
+  commentaryOrigin: String, // 'library' | 'gemini' | 'template'
+  timestamp: String, // ISO 8601 UTC
   createdAt: { type: Date, default: Date.now },
 });
 
@@ -87,15 +84,16 @@ export const Prediction = define('Prediction', 'predictions', {
   innings: { type: Number, required: true },
   over: { type: Number, required: true },
   bucket: { type: String, required: true },
-  points: { type: Number, default: 0 },
-  scored: { type: Boolean, default: false },
+  points: { type: Number, default: null }, // null until the over is scored
+  actualRuns: { type: Number, default: null },
+  void: { type: Boolean, default: false }, // the over was never bowled
   createdAt: { type: Date, default: Date.now },
 });
 
 export const Chat = define('Chat', 'chats', {
   matchId: { type: String, required: true },
   userId: { type: Schema.Types.Mixed, required: true },
-  displayName: { type: String, required: true },
+  name: { type: String, required: true },
   text: { type: String, required: true },
   createdAt: { type: Date, default: Date.now },
 });

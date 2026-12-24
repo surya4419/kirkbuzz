@@ -6,7 +6,8 @@ export function toChatMessage(m) {
   if (!m || typeof m !== 'object' || m.id == null || typeof m.text !== 'string') return null;
   return {
     id: String(m.id),
-    displayName: typeof m.displayName === 'string' && m.displayName ? m.displayName : 'Fan',
+    userId: m.userId == null ? null : String(m.userId),
+    name: typeof m.name === 'string' && m.name ? m.name : 'Fan',
     text: m.text,
     createdAt: typeof m.createdAt === 'string' ? m.createdAt : '',
   };

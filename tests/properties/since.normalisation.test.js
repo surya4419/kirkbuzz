@@ -4,8 +4,8 @@ import { normaliseSince } from '../../server/src/ws/replay.js';
 
 describe('Property 10: since normalisation', () => {
   // **Validates: Requirements 7.15**
-  it('Property 10: valid integers in [0, latest] are kept', () => {
-    fc.assert(
+  it('Property 10: valid integers in [0, latest] are kept', async () => {
+    await fc.assert(
       fc.property(fc.nat(100000), fc.nat(100000), (a, b) => {
         const latest = Math.max(a, b);
         const since = Math.min(a, b);
@@ -16,7 +16,7 @@ describe('Property 10: since normalisation', () => {
     );
   });
 
-  it('Property 10: invalid values normalise to latest', () => {
+  it('Property 10: invalid values normalise to latest', async () => {
     const invalid = (latest) =>
       fc.oneof(
         fc.constant(undefined),
@@ -33,7 +33,7 @@ describe('Property 10: since normalisation', () => {
         fc.constant({}),
         fc.constant([]),
       );
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.nat(100000).chain((latest) => fc.tuple(fc.constant(latest), invalid(latest))),
         ([latest, raw]) => {

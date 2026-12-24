@@ -34,8 +34,8 @@ const timeline = fc.array(
 
 describe('Property 26: Sliding-window rate limit', () => {
   /** **Validates: Requirements 11.3, 13.10** */
-  it('matches the reference model, caps allowed hits per window, and retryAfterSec is ceil seconds >= 1', () => {
-    fc.assert(
+  it('matches the reference model, caps allowed hits per window, and retryAfterSec is ceil seconds >= 1', async () => {
+    await fc.assert(
       fc.property(config, timeline, ({ limit, windowMs }, events) => {
         const clock = makeFake();
         const lim = createSlidingLimiter({ limit, windowMs, clock });
@@ -63,8 +63,8 @@ describe('Property 26: Sliding-window rate limit', () => {
   });
 
   /** **Validates: Requirements 11.3, 13.10** */
-  it('rejects the (limit+1)th request, does not count rejections, and allows again after the window', () => {
-    fc.assert(
+  it('rejects the (limit+1)th request, does not count rejections, and allows again after the window', async () => {
+    await fc.assert(
       fc.property(config, fc.integer({ min: 1, max: 20 }), ({ limit, windowMs }, extra) => {
         const clock = makeFake();
         const lim = createSlidingLimiter({ limit, windowMs, clock });

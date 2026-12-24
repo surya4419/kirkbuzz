@@ -6,14 +6,16 @@ import { requireRole } from '../middleware/requireRole.js';
 import { AppError } from '../lib/errors.js';
 import { BUCKETS } from '../services/scoring.js';
 
+// over is 1-based. Any positive over is well-formed; whether it is the open one is
+// decided by the service from engine state (409 LOCKED otherwise, spec P3).
 export const predictionBodySchema = z.object({
   innings: z.number().int().min(1).max(2),
-  over: z.number().int().min(0).max(19),
+  over: z.number().int().min(1).max(1000),
   bucket: z.enum(BUCKETS),
 });
 
 /**
- * POST /matches/:id/predictions (fan only) and GET /matches/:id/predictions/me.
+ * POST /matches/:id/predictions (fan or admin: admins have fan rights) and GET /matches/:id/predictions/me.
  * @param {object} deps
  * @param {{ submit: Function, mine: Function }} deps.predictions Prediction_Service
  * @param {{ findById: (id: string) => any }} deps.users
@@ -36,7 +38,7 @@ export function predictionsRouter({ predictions, users, secret, isKnownMatch = (
   router.post(
     '/matches/:id/predictions',
     requireAuth,
-    requireRole('fan'),
+    requireRole('fan', 'admin'),
     validate(predictionBodySchema),
     known,
     async (req, res, next) => {

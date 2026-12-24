@@ -4,6 +4,7 @@ import * as fc from 'fast-check';
 import { runProgression } from '../../web/src/lib/runProgression.js';
 import { applyBall } from '../../server/src/engine/applyBall.js';
 import { makeInningsState, arbOutcome } from './generators.js';
+import { toBallRecord } from '../../server/src/sim/record.js';
 
 /** Fold outcomes through the engine, returning the ball records it produced (in order). */
 function history(innings, outcomes) {
@@ -13,7 +14,8 @@ function history(innings, outcomes) {
     const r = applyBall(s, o);
     if (!r.ok) continue;
     s = r.state;
-    balls.push(r.ball);
+    // Stored record shape (1-based over), as the client receives it.
+    balls.push(toBallRecord({ matchId: 'm', seq: 0, cycle: 0, ball: r.ball, names: new Map(), timestamp: 0 }));
   }
   return balls;
 }
@@ -32,8 +34,8 @@ const arbCase = fc.record({
 });
 
 describe('Property 41: Run progression series', () => {
-  it('one cumulative point per completed over of the selected cycle+innings (Validates: Requirements 17.11)', () => {
-    fc.assert(
+  it('one cumulative point per completed over of the selected cycle+innings (Validates: Requirements 17.11)', async () => {
+    await fc.assert(
       fc.property(arbCase, (c) => {
         const own = history(c.innings, c.target).map((b, i) => ({ ...b, cycle: c.cycle, seq: i + 1 }));
         const otherInn = history(c.innings === 1 ? 2 : 1, c.otherInnings).map((b, i) => ({

@@ -21,6 +21,7 @@
  * Fakes: ball store, broadcast, clock, rng, timers.
  */
 import { describe, it, expect } from 'vitest';
+import { engineView } from '../../server/src/ai/backfill.js';
 import { createSimulator } from '../../server/src/sim/simulator.js';
 import { createCommentaryFor, defaultPlayerNames } from '../../server/src/index.js';
 import { libraryKey, loadLibrary } from '../../server/src/ai/commentary.js';
@@ -71,9 +72,11 @@ describe('Commentary pipeline (Phase 7a)', () => {
     const { sim, store } = makeSim({ commentaryFor: createCommentaryFor({ library, rng: seededRng(1) }) });
     await sim.simulate('demo', 'wicket'); // first ball: f1 vs c7, bowled
     const [ball] = store.balls;
-    const key = libraryKey(ball);
+    // Library keys use player ids (batterId:bowlerId:outcome).
+    const key = libraryKey(engineView(ball));
     expect(Array.isArray(library[key])).toBe(true);
-    expect(ball.commentarySource).toBe('library');
+    expect(ball.commentaryOrigin).toBe('library');
+    expect(ball.commentarySource).toBe('ai'); // library lines are AI-written
     expect(library[key]).toContain(ball.commentary);
   });
 
@@ -81,10 +84,11 @@ describe('Commentary pipeline (Phase 7a)', () => {
     const { sim, store } = makeSim({
       commentaryFor: createCommentaryFor({ library: {}, rng: seededRng(2) }),
     });
-    for (let i = 0; i < 30; i++) await sim.simulate('demo', 'ball');
+    for (let i = 0; i < 30; i++) await sim.simulate('demo', 'step');
     expect(store.balls).toHaveLength(30);
     for (const b of store.balls) {
       expect(b.commentarySource).toBe('template');
+      expect(b.commentaryOrigin).toBe('template');
       expect(b.commentary.length).toBeGreaterThan(0);
       expect(validateLine(b.commentary, { squadNames })).toEqual({ ok: true });
     }
@@ -104,7 +108,7 @@ describe('Commentary pipeline (Phase 7a)', () => {
     expect(validateLine('a'.repeat(121), { squadNames })).toEqual({ ok: false, reason: 'TOO_LONG' });
 
     const { sim, store } = makeSim({ commentaryFor: createCommentaryFor({ rng: seededRng(9) }) });
-    for (let i = 0; i < 60; i++) await sim.simulate('demo', 'ball');
+    for (let i = 0; i < 60; i++) await sim.simulate('demo', 'step');
     for (const b of store.balls) expect(b.commentary.length).toBeLessThanOrEqual(120);
   });
 
@@ -117,9 +121,9 @@ describe('Commentary pipeline (Phase 7a)', () => {
     const { sim, store } = makeSim({ commentaryFor: cf });
     await sim.simulate('demo', 'wicket'); // seq 1 -> gemini
     await sim.simulate('demo', 'wicket'); // seq 2 -> no pending line, library or template
-    expect(store.balls[0].commentarySource).toBe('gemini');
+    expect(store.balls[0].commentaryOrigin).toBe('gemini');
     expect(store.balls[0].commentary).toBe('A fine delivery that keeps the batter honest.');
-    expect(['library', 'template']).toContain(store.balls[1].commentarySource);
+    expect(['library', 'template']).toContain(store.balls[1].commentaryOrigin);
 
     const lib = makeSim({ commentaryFor: createCommentaryFor({ library, rng: seededRng(4) }) });
     await lib.sim.simulate('demo', 'wicket');
@@ -127,10 +131,13 @@ describe('Commentary pipeline (Phase 7a)', () => {
     await tpl.sim.simulate('demo', 'wicket');
 
     const stored = { library: lib.store.balls[0], gemini: store.balls[0], template: tpl.store.balls[0] };
-    for (const [source, ball] of Object.entries(stored)) {
-      expect(ball.commentarySource).toBe(source);
+    // Stored origin is exact; the contract value is 'ai' for library and Gemini lines.
+    const contract = { library: 'ai', gemini: 'ai', template: 'template' };
+    for (const [origin, ball] of Object.entries(stored)) {
+      expect(ball.commentaryOrigin).toBe(origin);
+      expect(ball.commentarySource).toBe(contract[origin]);
       const msg = buildBallMessage(ball);
-      expect(msg.commentarySource).toBe(source);
+      expect(msg.commentarySource).toBe(contract[origin]);
       expect(msg.commentary).toBe(ball.commentary);
     }
   });
@@ -160,7 +167,7 @@ describe('Commentary pipeline (Phase 7a)', () => {
 
     const rec = events[0].record;
     expect(rec.commentary.length).toBeGreaterThan(0);
-    expect(['library', 'gemini', 'template']).toContain(rec.commentarySource);
+    expect(['ai', 'template']).toContain(rec.commentarySource);
     expect(store.balls[0].seq).toBe(rec.seq);
     sim.stop();
   });

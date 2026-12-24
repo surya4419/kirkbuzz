@@ -22,7 +22,7 @@ let session;
 test.beforeAll(async ({ request }) => {
   const stamp = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
   const res = await request.post('/api/auth/signup', {
-    data: { email: `e2e-a11y-${stamp}@example.test`, password: 'A11y-fan-pass-123', displayName: 'A11y Fan' },
+    data: { email: `e2e-a11y-${stamp}@example.test`, password: 'A11y-fan-pass-123', name: 'A11y Fan' },
   });
   expect(res.ok()).toBe(true);
   const { token, user } = await res.json();

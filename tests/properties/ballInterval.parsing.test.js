@@ -19,8 +19,8 @@ const expectDefault = (r) => {
 };
 
 describe('Property 16: Ball interval parsing', () => {
-  it('keeps any integer in 500..3000 (as number or string) with no warning', () => {
-    fc.assert(
+  it('keeps any integer in 500..3000 (as number or string) with no warning', async () => {
+    await fc.assert(
       fc.property(inRange, (n) => {
         for (const raw of [n, String(n), `+${n}`]) {
           const r = parseBallInterval(raw);
@@ -31,8 +31,8 @@ describe('Property 16: Ball interval parsing', () => {
     );
   });
 
-  it('tolerates surrounding whitespace around in-range integers', () => {
-    fc.assert(
+  it('tolerates surrounding whitespace around in-range integers', async () => {
+    await fc.assert(
       fc.property(inRange, ws, ws, (n, a, b) => {
         const r = parseBallInterval(`${a}${n}${b}`);
         expect(r.value).toBe(n);
@@ -41,8 +41,8 @@ describe('Property 16: Ball interval parsing', () => {
     );
   });
 
-  it('falls back to 2500 with a warning for out-of-range integers', () => {
-    fc.assert(
+  it('falls back to 2500 with a warning for out-of-range integers', async () => {
+    await fc.assert(
       fc.property(outOfRangeInt, (n) => {
         expectDefault(parseBallInterval(n));
         expectDefault(parseBallInterval(String(n)));
@@ -50,8 +50,8 @@ describe('Property 16: Ball interval parsing', () => {
     );
   });
 
-  it('falls back to 2500 with a warning for non-integer floats', () => {
-    fc.assert(
+  it('falls back to 2500 with a warning for non-integer floats', async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: -5000, max: 5000, noNaN: true }).filter((d) => !Number.isInteger(d)),
         (d) => {
@@ -62,8 +62,8 @@ describe('Property 16: Ball interval parsing', () => {
     );
   });
 
-  it('falls back with a warning for non-numeric strings', () => {
-    fc.assert(
+  it('falls back with a warning for non-numeric strings', async () => {
+    await fc.assert(
       fc.property(
         fc.string().filter((s) => s.trim() !== '' && !/^[+-]?\d+$/.test(s.trim())),
         (s) => expectDefault(parseBallInterval(s)),
@@ -77,11 +77,11 @@ describe('Property 16: Ball interval parsing', () => {
     }
   });
 
-  it('returns 2500 with no warning when unset, null, empty, or whitespace-only', () => {
+  it('returns 2500 with no warning when unset, null, empty, or whitespace-only', async () => {
     for (const raw of [undefined, null, '']) {
       expect(parseBallInterval(raw)).toEqual({ value: 2500 });
     }
-    fc.assert(
+    await fc.assert(
       fc.property(ws, (s) => {
         const r = parseBallInterval(s);
         expect(r.value).toBe(2500);
@@ -99,8 +99,8 @@ describe('Property 16: Ball interval parsing', () => {
     expectDefault(parseBallInterval(3001));
   });
 
-  it('always returns a value that is 2500 or an in-range integer', () => {
-    fc.assert(
+  it('always returns a value that is 2500 or an in-range integer', async () => {
+    await fc.assert(
       fc.property(fc.anything(), (raw) => {
         const r = parseBallInterval(raw);
         expect(Number.isInteger(r.value)).toBe(true);

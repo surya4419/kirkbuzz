@@ -16,22 +16,21 @@ const password = z.string({ required_error: 'password is required' }).min(8).max
 export const signupSchema = z.object({
   email,
   password,
-  displayName: z.string().trim().min(1).max(40).optional(),
+  name: z.string({ required_error: 'name is required' }).trim().min(1).max(40),
 });
 export const loginSchema = z.object({
   email: z.string({ required_error: 'email is required' }).trim().min(1).max(254),
   password: z.string({ required_error: 'password is required' }).min(1).max(1024),
 });
 
-/** The only shape a user may take in a response; never includes passwordHash (Req 6.12). */
+/** The only shape a user may take in a response (spec section 22); never includes passwordHash. */
 export function toPublicUser(user) {
   if (!user) return null;
   return {
     id: String(user.id ?? user._id),
     email: user.email,
-    displayName: user.displayName,
+    name: user.name ?? user.displayName ?? '',
     role: user.role === 'admin' ? 'admin' : 'fan',
-    points: typeof user.points === 'number' ? user.points : 0,
   };
 }
 
@@ -59,7 +58,7 @@ export function createAuthService({ users, secret, clock = systemClock, rounds =
   }
 
   return {
-    async signup({ email: rawEmail, password: pw, displayName }) {
+    async signup({ email: rawEmail, password: pw, name }) {
       const mail = normaliseEmail(rawEmail);
       if (await users.findByEmail(mail)) throw new AppError('EMAIL_TAKEN', 409, 'Email already registered');
       const passwordHash = await bcrypt.hash(pw, rounds);
@@ -68,7 +67,7 @@ export function createAuthService({ users, secret, clock = systemClock, rounds =
         created = await users.create({
           email: mail,
           passwordHash,
-          displayName: displayName ?? mail.split('@')[0],
+          name,
           role: 'fan',
         });
       } catch (err) {

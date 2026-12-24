@@ -50,8 +50,8 @@ function seededRng(seed) {
 describe('commentary validator properties', () => {
   // Feature: krikbuzz-live, Property 28: Commentary validator rejects invented content
   // **Validates: Requirements 12.5**
-  it('Property 28: Commentary validator rejects invented content - any digit is rejected', () => {
-    fc.assert(
+  it('Property 28: Commentary validator rejects invented content - any digit is rejected', async () => {
+    await fc.assert(
       fc.property(safeWords(0, 5), fc.integer({ min: 0, max: 9 }), safeWords(0, 5), (pre, d, post) => {
         const line = `${pre.join(' ')} ${d} ${post.join(' ')}`.trim();
         expect(validateLine(line, { squadNames: [] }).ok).toBe(false);
@@ -62,8 +62,8 @@ describe('commentary validator properties', () => {
     );
   });
 
-  it('Property 28: Commentary validator rejects invented content - any number word in any case is rejected', () => {
-    fc.assert(
+  it('Property 28: Commentary validator rejects invented content - any number word in any case is rejected', async () => {
+    await fc.assert(
       fc.property(
         safeWords(1, 4),
         fc.constantFrom(...NUMBER_WORDS),
@@ -79,8 +79,8 @@ describe('commentary validator properties', () => {
     );
   });
 
-  it('Property 28: Commentary validator rejects invented content - unknown capitalised name is rejected, squad names accepted', () => {
-    fc.assert(
+  it('Property 28: Commentary validator rejects invented content - unknown capitalised name is rejected, squad names accepted', async () => {
+    await fc.assert(
       fc.property(squadArb, nameToken, safeWords(1, 4), safeWords(1, 4), (squad, other, pre, post) => {
         fc.pre(!squad.some((n) => n.toLowerCase() === other.toLowerCase()));
         const squadNames = squad.map((n, i) => (i % 2 ? `${n} ${squad[(i + 1) % squad.length]}` : n));
@@ -102,8 +102,8 @@ describe('commentary validator properties', () => {
     );
   });
 
-  it('Property 28: Commentary validator rejects invented content - length above 120 rejected, at most 120 clean lines accepted', () => {
-    fc.assert(
+  it('Property 28: Commentary validator rejects invented content - length above 120 rejected, at most 120 clean lines accepted', async () => {
+    await fc.assert(
       fc.property(fc.array(fc.constantFrom(...SAFE_WORDS), { minLength: 1, maxLength: 60 }), (words) => {
         const line = words.join(' ');
         const res = validateLine(line, { squadNames: [] });
@@ -112,7 +112,7 @@ describe('commentary validator properties', () => {
       }),
       { numRuns: 100 },
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 300 }), (n) => {
         const line = 'a'.repeat(n);
         expect(validateLine(line, { squadNames: [] }).ok).toBe(n <= 120);
@@ -121,8 +121,8 @@ describe('commentary validator properties', () => {
     );
   });
 
-  it('Property 28: Commentary validator rejects invented content - clean lines from safe words, squad names and allowed words are accepted', () => {
-    fc.assert(
+  it('Property 28: Commentary validator rejects invented content - clean lines from safe words, squad names and allowed words are accepted', async () => {
+    await fc.assert(
       fc.property(
         squadArb,
         safeWords(1, 8),
@@ -138,8 +138,8 @@ describe('commentary validator properties', () => {
     );
   });
 
-  it('Property 28: Commentary validator rejects invented content - every template line passes with squad names', () => {
-    fc.assert(
+  it('Property 28: Commentary validator rejects invented content - every template line passes with squad names', async () => {
+    await fc.assert(
       fc.property(
         nameToken,
         nameToken,

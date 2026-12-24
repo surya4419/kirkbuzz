@@ -3,26 +3,10 @@ import bcrypt from 'bcryptjs';
 import { INDEX_SPECS, ensureIndexes } from '../server/src/models/indexes.js';
 import { seedIfEmpty } from '../server/src/models/seed.js';
 import { mapDuplicateError } from '../server/src/models/duplicate.js';
-import { COLLECTION_NAMES } from '../server/src/models/index.js';
+import { fakeDb } from './helpers/fakeDb.js';
 import { MAX_POOL_SIZE } from '../server/src/models/connect.js';
 import { createSeededRng } from '../server/src/lib/rng.js';
 import { createFakeClock } from '../server/src/lib/clock.js';
-
-// In-memory stand-in for the driver's db object (no MongoDB needed).
-function fakeDb(initial = {}) {
-  const data = Object.fromEntries(COLLECTION_NAMES.map((n) => [n, [...(initial[n] ?? [])]]));
-  const indexes = [];
-  return {
-    data,
-    indexes,
-    collection: (name) => ({
-      countDocuments: async () => data[name].length,
-      insertMany: async (docs) => void data[name].push(...docs),
-      insertOne: async (doc) => void data[name].push(doc),
-      createIndex: async (keys, opts) => void indexes.push([name, keys, opts]),
-    }),
-  };
-}
 
 describe('models', () => {
   it('declares every design index with the required TTLs and unique flags', () => {
@@ -41,37 +25,60 @@ describe('models', () => {
     await expect(ensureIndexes(db)).rejects.toThrow(/Index creation failed.*boom/);
   });
 
-  it('seeds demo match, 22 players and a hashed admin into empty collections', async () => {
+  it('seeds the demo match, the 22 section 23 players and a hashed admin into an empty database', async () => {
     const db = fakeDb();
     const env = { ADMIN_EMAIL: 'Admin@Example.com', ADMIN_PASSWORD: 'pw-for-test' };
     expect(await seedIfEmpty({ db, env, clock: createFakeClock(1000) })).toEqual({ seeded: true });
     expect(db.data.matches).toHaveLength(1);
-    expect(db.data.matches[0]._id).toBe('demo');
-    expect(db.data.matches[0].teams.map((t) => t.players.length)).toEqual([11, 11]);
+    expect(db.data.matches[0]).toMatchObject({ _id: 'demo', teamA: 'Hyderabad Falcons', teamB: 'Coastal Chargers', status: 'live' });
     expect(db.data.players).toHaveLength(22);
+    const byId = Object.fromEntries(db.data.players.map((p) => [p._id, p]));
+    expect(byId.f1).toMatchObject({ name: 'R. Varma', team: 'Hyderabad Falcons', kind: 'batter' });
+    expect(byId.f5).toMatchObject({ name: 'V. Chauhan', kind: 'wicketkeeper' });
+    expect(byId.c7).toMatchObject({ name: 'K. Das', team: 'Coastal Chargers', kind: 'bowler' });
     const admin = db.data.users[0];
     expect(admin.role).toBe('admin');
     expect(admin.email).toBe('admin@example.com');
     expect(admin.passwordHash).not.toBe(env.ADMIN_PASSWORD);
     expect(await bcrypt.compare(env.ADMIN_PASSWORD, admin.passwordHash)).toBe(true);
-    // restart does not duplicate
+    // A restart changes nothing.
+    const before = JSON.stringify(db.data);
     expect(await seedIfEmpty({ db, env })).toEqual({ seeded: false });
+    expect(JSON.stringify(db.data)).toBe(before);
+  });
+  it('fills in whatever is missing when other collections already hold data', async () => {
+    const db = fakeDb({ aiUsage: [{ _id: '2024-01-01', count: 1 }], chats: [{ matchId: 'demo' }] });
+    const env = { ADMIN_EMAIL: 'a@b.co', ADMIN_PASSWORD: 'pw-for-test' };
+    expect(await seedIfEmpty({ db, env })).toEqual({ seeded: true });
+    expect(db.data.matches).toHaveLength(1);
     expect(db.data.players).toHaveLength(22);
+    expect(db.data.users).toHaveLength(1);
+    expect(db.data.chats).toHaveLength(1);
   });
-
-  it('does not seed when any collection already has data', async () => {
-    const db = fakeDb({ aiUsage: [{ _id: '2024-01-01', count: 1 }] });
-    expect(await seedIfEmpty({ db, env: {} })).toEqual({ seeded: false });
-    expect(db.data.users).toHaveLength(0);
+  it('corrects renamed players and never overwrites the live match fields', async () => {
+    const db = fakeDb({
+      matches: [{ _id: 'demo', title: 'old', teams: [], currentCycle: 7, lastSeq: 900, status: 'live' }],
+      players: [{ _id: 'f1', matchId: 'demo', teamId: 'f', name: 'Arjun Rao', role: 'batter', order: 1 }],
+    });
+    await seedIfEmpty({ db, env: { ADMIN_EMAIL: 'a@b.co', ADMIN_PASSWORD: 'pw-for-test' } });
+    expect(db.data.matches[0]).toMatchObject({ currentCycle: 7, lastSeq: 900, teamA: 'Hyderabad Falcons' });
+    expect(db.data.matches[0].title).toBeUndefined();
+    const f1 = db.data.players.find((p) => p._id === 'f1');
+    expect(f1).toMatchObject({ name: 'R. Varma', kind: 'batter' });
+    expect(f1.role).toBeUndefined();
   });
-
+  it('never promotes an existing account that uses the admin email', async () => {
+    const db = fakeDb({ users: [{ email: 'a@b.co', passwordHash: 'x', name: 'Mallory', role: 'fan' }] });
+    await seedIfEmpty({ db, env: { ADMIN_EMAIL: 'A@B.co', ADMIN_PASSWORD: 'pw-for-test' } });
+    expect(db.data.users).toHaveLength(1);
+    expect(db.data.users[0].role).toBe('fan');
+  });
   it('aborts seeding when admin credentials are empty', async () => {
     const db = fakeDb();
     await expect(seedIfEmpty({ db, env: { ADMIN_EMAIL: '', ADMIN_PASSWORD: 'x' } })).rejects.toThrow(/ADMIN_EMAIL/);
     await expect(seedIfEmpty({ db, env: { ADMIN_EMAIL: 'a@b.c' } })).rejects.toThrow(/ADMIN_PASSWORD/);
     expect(db.data.users).toHaveLength(0);
   });
-
   it('maps E11000 to DUPLICATE and passes other errors through', () => {
     const mapped = mapDuplicateError({ code: 11000 });
     expect(mapped.code).toBe('DUPLICATE');

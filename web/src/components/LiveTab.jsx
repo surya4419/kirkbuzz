@@ -1,5 +1,5 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { chipAriaLabel, chipKind, chipLabel } from './ballChip.js';
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { chipAriaLabel, chipKind, chipLabel, chipPosition } from './ballChip.js';
 import StateView from './StateView.jsx';
 import SummaryCard from './SummaryCard.jsx';
 import { catchUpInfo, catchUpText, newBallsCount, newBallsLabel, shouldAutoScroll, showAiLabel } from '../screens/matchCentreHelpers.js';
@@ -7,10 +7,18 @@ import { catchUpInfo, catchUpText, newBallsCount, newBallsLabel, shouldAutoScrol
 /** Most recent balls rendered in the Live tab. The store keeps every ball. */
 export const MAX_RENDERED_BALLS = 200;
 
-const NO_NAMES = Object.freeze({});
+/** Runs per over (all runs, extras included), keyed by "innings:over". */
+function overTotals(balls) {
+  const m = new Map();
+  for (const b of balls) {
+    const k = `${b.innings}:${b.over}`;
+    m.set(k, (m.get(k) ?? 0) + (b.totalRuns ?? 0));
+  }
+  return m;
+}
 
-/** One ball row. Memoised: a row re-renders only when its ball object or the names map changes. */
-const BallRow = memo(function BallRow({ ball: b, names }) {
+/** One ball row. Memoised: a row re-renders only when its ball object changes. */
+const BallRow = memo(function BallRow({ ball: b }) {
   const kind = chipKind(b);
   return (
     <li data-seq={b.seq} className="flex items-start gap-3 rounded border border-border bg-surface p-2">
@@ -24,7 +32,7 @@ const BallRow = memo(function BallRow({ ball: b, names }) {
       </span>
       <div className="flex-1">
         <p className="text-sm text-ink-muted">
-          {b.over}.{b.ball} · {names[b.bowler] ?? b.bowler} to {names[b.batter] ?? b.batter}
+          {chipPosition(b)} · {b.bowler} to {b.batter}
         </p>
         <p>
           {b.commentary}
@@ -38,7 +46,7 @@ const BallRow = memo(function BallRow({ ball: b, names }) {
 });
 
 /** Live tab: ball list, "N new balls" control and "Catch me up" banner. */
-export default function LiveTab({ balls, names = NO_NAMES, summary = null }) {
+export default function LiveTab({ balls, summary = null }) {
   const listRef = useRef(null);
   const following = useRef(true);
   const [seenSeq, setSeenSeq] = useState(0);
@@ -98,6 +106,7 @@ export default function LiveTab({ balls, names = NO_NAMES, summary = null }) {
   }, []);
 
   const visible = useMemo(() => (balls.length > MAX_RENDERED_BALLS ? balls.slice(-MAX_RENDERED_BALLS) : balls), [balls]);
+  const totals = useMemo(() => overTotals(balls), [balls]);
 
   const unseen = newBallsCount(lastSeq, seenSeq);
 
@@ -135,7 +144,14 @@ export default function LiveTab({ balls, names = NO_NAMES, summary = null }) {
         className="max-h-[60vh] space-y-2 overflow-y-auto"
       >
         {visible.map((b) => (
-          <BallRow key={b.seq} ball={b} names={names} />
+          <Fragment key={b.seq}>
+            <BallRow ball={b} />
+            {b.legal && b.ball === 6 ? (
+              <li data-testid="over-end" className="py-1 text-center text-sm font-bold text-ink-muted">
+                End of over {b.over}: {totals.get(`${b.innings}:${b.over}`) ?? 0} runs, {b.score?.runs}/{b.score?.wickets}
+              </li>
+            ) : null}
+          </Fragment>
         ))}
       </ol>
       {unseen > 0 ? (

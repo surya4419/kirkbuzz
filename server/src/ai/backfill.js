@@ -2,6 +2,16 @@
 import { selectLine } from './commentary.js';
 import { validateLine } from './validator.js';
 import { createSeededRng } from '../lib/rng.js';
+import { contractSource, dismissalType } from '../sim/record.js';
+
+/** Stored record -> the engine-shaped ball that commentary selection expects (ids, string dismissal). */
+export const engineView = (b) => ({
+  ...b,
+  batter: b.batterId ?? b.batter,
+  nonStriker: b.nonStrikerId ?? b.nonStriker,
+  bowler: b.bowlerId ?? b.bowler,
+  dismissal: dismissalType(b),
+});
 
 /** FNV-1a 32-bit hash of a string, used to seed a per-ball rng. */
 export function hashSeed(text) {
@@ -24,7 +34,7 @@ export function backfillLine(ball, { library, names }) {
   const squadNames = [...names.values()];
   const make = (lib) =>
     selectLine({
-      ball,
+      ball: engineView(ball),
       library: lib,
       templates: names,
       rng: createSeededRng(hashSeed(`${ball.matchId}:${ball.seq}`)),
@@ -54,7 +64,7 @@ export function planBackfill(balls, ctx) {
     ops.push({
       updateOne: {
         filter: { _id: ball._id, $or: [{ commentary: '' }, { commentary: { $exists: false } }] },
-        update: { $set: { commentary: line.text, commentarySource: line.source } },
+        update: { $set: { commentary: line.text, commentarySource: contractSource(line.source), commentaryOrigin: line.source } },
       },
     });
   }

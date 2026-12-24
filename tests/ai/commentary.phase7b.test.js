@@ -156,7 +156,7 @@ describe('Commentary batching, presence and budget (Phase 7b)', () => {
       [8, 9, 10],
     ]);
     // Balls 2 to 7 were described by Gemini, ball 1 had no batch yet.
-    expect(rig.store.balls.map((b) => b.commentarySource)).toEqual([
+    expect(rig.store.balls.map((b) => b.commentaryOrigin)).toEqual([
       'template', 'gemini', 'gemini', 'gemini', 'gemini', 'gemini', 'gemini',
     ]);
     rig.sim.stop();
@@ -168,7 +168,7 @@ describe('Commentary batching, presence and budget (Phase 7b)', () => {
     expect(rig.prompts).toHaveLength(0);
     expect(rig.incs).toHaveLength(0);
     expect(rig.lookAhead.planned.size).toBe(0); // nothing pre-drawn either
-    expect(rig.store.balls.every((b) => b.commentarySource === 'template')).toBe(true);
+    expect(rig.store.balls.every((b) => b.commentaryOrigin === 'template')).toBe(true);
 
     rig.state.watching = true;
     await rig.tick();
@@ -184,7 +184,7 @@ describe('Commentary batching, presence and budget (Phase 7b)', () => {
     expect(rig.incs).toHaveLength(2);
     expect(rig.usage.get('2023-11-14')).toBe(2);
     // Capped balls fall back to the template line.
-    expect(rig.store.balls.map((b) => b.commentarySource)).toEqual([
+    expect(rig.store.balls.map((b) => b.commentaryOrigin)).toEqual([
       'template', 'gemini', 'gemini', 'template', 'template',
     ]);
 
@@ -233,9 +233,9 @@ describe('Commentary batching, presence and budget (Phase 7b)', () => {
     await rig.tick();
     await rig.tick();
     const [, b2, b3, b4] = rig.store.balls;
-    expect(b2).toMatchObject({ seq: 2, commentary: replies[2], commentarySource: 'gemini' });
-    expect(b3.commentarySource).toBe('template');
-    expect(b4.commentarySource).toBe('template');
+    expect(b2).toMatchObject({ seq: 2, commentary: replies[2], commentaryOrigin: 'gemini' });
+    expect(b3.commentaryOrigin).toBe('template');
+    expect(b4.commentaryOrigin).toBe('template');
     for (const b of [b3, b4]) expect(validateLine(b.commentary, { squadNames })).toEqual({ ok: true });
     rig.sim.stop();
   });
@@ -255,7 +255,7 @@ describe('Commentary batching, presence and budget (Phase 7b)', () => {
 
     await rig.tick(); // ball 2
     expect(rig.prompts).toHaveLength(1); // no retry for seqs 2 to 4
-    expect(rig.store.balls.slice(1).every((b) => b.commentarySource === 'template')).toBe(true);
+    expect(rig.store.balls.slice(1).every((b) => b.commentaryOrigin === 'template')).toBe(true);
 
     await rig.tick(); // ball 3: one planned ball left, so the next batch is requested ahead
     expect(rig.prompts).toHaveLength(2);
@@ -294,13 +294,13 @@ describe('Commentary batching, presence and budget (Phase 7b)', () => {
     );
     for (let i = 0; i < 4; i++) await rig.tick();
     const [b1, b2, b3, b4] = rig.store.balls;
-    expect(b1.commentarySource).toBe('template'); // played before any batch
-    expect(b2).toMatchObject({ commentary: lineFor(2), commentarySource: 'gemini' });
-    expect(b3).toMatchObject({ commentary: lineFor(3), commentarySource: 'gemini' });
-    expect(b4.commentarySource).toBe('template'); // its line failed validation
+    expect(b1.commentaryOrigin).toBe('template'); // played before any batch
+    expect(b2).toMatchObject({ commentary: lineFor(2), commentaryOrigin: 'gemini' });
+    expect(b3).toMatchObject({ commentary: lineFor(3), commentaryOrigin: 'gemini' });
+    expect(b4.commentaryOrigin).toBe('template'); // its line failed validation
     expect(b4.commentary).not.toContain('4');
     for (const b of rig.store.balls) {
-      expect(buildBallMessage(b).commentarySource).toBe(b.commentarySource);
+      expect(buildBallMessage(b).commentarySource).toBe(b.commentaryOrigin === 'template' ? 'template' : 'ai');
     }
     // Lines for balls 2 and 3 were consumed; tick 4 requested the next batch (seqs 5 to 7, the third invalid).
     expect([...rig.lookAhead.pendingLines.keys()]).toEqual([5, 6]);
@@ -321,7 +321,7 @@ describe('Look-ahead timing and Gemini failure log (I6j)', () => {
     const balls = rig.store.balls;
     // The initial batch covers seqs 2 to 7 and may miss; it is the only one allowed to.
     for (const b of balls.filter((x) => x.seq >= 8)) {
-      expect(b.commentarySource, `seq ${b.seq}`).toBe('gemini');
+      expect(b.commentaryOrigin, `seq ${b.seq}`).toBe('gemini');
     }
     // One call per batch of 6 balls, never overlapping, consecutive seqs.
     const batches = rig.prompts.map(seqsIn);
@@ -350,7 +350,7 @@ describe('Look-ahead timing and Gemini failure log (I6j)', () => {
       const o = seen.get(b.seq);
       if (!o) continue;
       if (b.legal && b.extraType !== 'bye') expect(Boolean(b.wicket)).toBe(o.type === 'wicket');
-      expect(b.commentarySource, `seq ${b.seq}`).toBe('gemini');
+      expect(b.commentaryOrigin, `seq ${b.seq}`).toBe('gemini');
     }
     expect(seen.size).toBeGreaterThan(20);
     rig.sim.stop();
@@ -462,7 +462,7 @@ describe('I6i Property 29 re-run with real batch parsing', () => {
             }
             if (r.source !== 'gemini') expect(validateLine(r.text, { squadNames })).toEqual({ ok: true });
             const msg = buildBallMessage({ ...ball, seq, commentary: r.text, commentarySource: r.source });
-            expect(msg.commentarySource).toBe(r.source);
+            expect(msg.commentarySource).toBe(r.source === 'template' ? 'template' : 'ai'); // contract value
             expect(msg.commentary).toBe(r.text);
           }
         },

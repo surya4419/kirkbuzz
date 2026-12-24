@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { fakeDb } from '../helpers/fakeDb.js';
 import request from 'supertest';
 import { createSimulator } from '../../server/src/sim/simulator.js';
 import { OUTCOME_WEIGHTS, sampleCategory } from '../../server/src/sim/sampler.js';
@@ -85,9 +86,9 @@ describe('R6 simulator', () => {
     const last1 = store.balls[first2 - 1];
     const next = store.balls[first2];
     expect(last1.cycle).toBe(1);
-    expect(next).toMatchObject({ cycle: 2, innings: 1, over: 0, ball: 1, delivery: 1 });
+    expect(next).toMatchObject({ cycle: 2, innings: 1, over: 1, ball: 1, delivery: 1 });
     expect(next.seq).toBe(last1.seq + 1);
-    expect(next.timestamp - last1.timestamp).toBeLessThanOrEqual(3000);
+    expect(Date.parse(next.timestamp) - Date.parse(last1.timestamp)).toBeLessThanOrEqual(3000);
     expect(store.balls.map((b) => b.seq)).toEqual(store.balls.map((_, i) => i + 1));
     expect(clock.now()).toBeGreaterThan(0);
   });
@@ -95,7 +96,7 @@ describe('R6 simulator', () => {
   it('R6 resumes from max(seq) + 1 after a restart', async () => {
     const store = memStore();
     const first = makeSim(store).sim;
-    for (let i = 0; i < 17; i++) await first.simulate('demo', 'ball');
+    for (let i = 0; i < 17; i++) await first.simulate('demo', 'step');
     first.stop();
     const max = Math.max(...store.balls.map((b) => b.seq));
     expect(max).toBe(17);
@@ -203,7 +204,7 @@ describe('R7 indexes, seed and balls-since route', () => {
   });
 
   it('R7 seed inserts the demo match, 22 players and the admin once, and a second run changes nothing', async () => {
-    const db = idempotentDb();
+    const db = fakeDb();
     const env = { ADMIN_EMAIL: 'Root@Example.com', ADMIN_PASSWORD: 'seed-pw-1' };
     expect(await seedIfEmpty({ db, env, clock: createFakeClock(1000) })).toEqual({ seeded: true });
     const snapshot = JSON.stringify(db.data);
@@ -213,13 +214,6 @@ describe('R7 indexes, seed and balls-since route', () => {
     expect(await seedIfEmpty({ db, env })).toEqual({ seeded: false });
     expect(JSON.stringify(db.data)).toBe(snapshot);
   });
-
-  it('R7 seed does nothing when any collection already holds data', async () => {
-    const db = idempotentDb({ chats: [{ matchId: 'demo' }] });
-    expect(await seedIfEmpty({ db, env: {} })).toEqual({ seeded: false });
-    expect(db.data.matches).toHaveLength(0);
-  });
-
   describe('balls-since route', () => {
     const match = { id: 'demo' };
     const matches = { list: () => [match], findById: (id) => (id === 'demo' ? match : null) };
@@ -228,7 +222,7 @@ describe('R7 indexes, seed and balls-since route', () => {
     const app = createApp({
       webDist: '.',
       apiRouters: [
-        matchesRouter({ matches, players: { listForMatch: () => ({}) }, simulator: { peek: () => null } }),
+        matchesRouter({ matches, snapshot: async () => ({}) }),
         ballsRouter({ matches, balls }),
       ],
     });

@@ -66,7 +66,7 @@ export function createWsClient(o) {
   function sendVisibility() {
     if (ws && ws.readyState === 1) {
       try {
-        ws.send(JSON.stringify({ type: 'visibility', state: visibleNow() }));
+        ws.send(JSON.stringify({ type: 'visibility', visible: visibleNow() === 'visible' }));
       } catch {
         /* socket closing; the close handler reconnects */
       }
