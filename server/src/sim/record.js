@@ -8,13 +8,14 @@
  *   - batter / nonStriker / bowler are display names; *Id fields keep the ids
  *   - dismissal is null or { type, player, playerId }
  *   - score.target is the runs needed to win (first-innings total + 1), or null
- *   - commentarySource is 'ai' (library or fresh Gemini line) or 'template';
- *     commentaryOrigin keeps which of the two AI paths produced it
+ *   - commentarySource is 'ai' for a model-written line, 'template' for the default line;
+ *     the default comes from the phrase library (hand-written pools) or a slot template,
+ *     and commentaryOrigin records which. The model-written detail is aiCommentary.
  */
 export const COMMENTARY_SOURCES = Object.freeze(['ai', 'template']);
 
-/** Map an internal commentary origin to the contract value. */
-export const contractSource = (origin) => (origin === 'library' || origin === 'gemini' || origin === 'ai' ? 'ai' : 'template');
+/** Map an internal commentary origin to the contract value: only model-written lines are 'ai'. */
+export const contractSource = (origin) => (origin === 'gemini' || origin === 'groq' || origin === 'ai' ? 'ai' : 'template');
 
 export function toBallRecord({ matchId, seq, cycle, ball, names, commentary = null, timestamp }) {
   const nameOf = (id) => (id == null ? null : (names?.get?.(id) ?? String(id)));

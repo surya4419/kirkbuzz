@@ -73,6 +73,7 @@ export const Ball = define('Ball', 'balls', {
   commentary: String,
   commentarySource: String, // 'ai' | 'template'
   commentaryOrigin: String, // 'library' | 'gemini' | 'template'
+  aiCommentary: { type: String, default: null }, // optional detailed line from Groq, added after the ball
   timestamp: String, // ISO 8601 UTC
   createdAt: { type: Date, default: Date.now },
 });

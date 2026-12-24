@@ -60,6 +60,12 @@ export function matchQuestion(question, players = []) {
 
   const playerId = resolvePlayerId(question, players);
   if (playerId) {
+    const sixes = has(q, /\bsix(es)?\b|\bmaximums?\b/);
+    const fours = has(q, /\bfours?\b/);
+    if (has(q, /\bboundar/) || (sixes && fours)) return hit({ intent: 'PLAYER_BOUNDARIES', playerId, type: 'both' });
+    if (sixes) return hit({ intent: 'PLAYER_BOUNDARIES', playerId, type: 'six' });
+    if (fours) return hit({ intent: 'PLAYER_BOUNDARIES', playerId, type: 'four' });
+    if (has(q, /\bfigures\b|\beconomy\b|\bbowl(ed|ing)?\b|\bconceded?\b/)) return hit({ intent: 'BOWLER_FIGURES', playerId });
     if (has(q, /\bwickets?\b|\bdismissed\b|\btaken\b/)) return hit({ intent: 'PLAYER_WICKETS', playerId });
     if (has(q, /\bruns?\b|\bscor(e|ed|es|ing)\b|\bmade\b|\bhow many\b/)) return hit({ intent: 'PLAYER_RUNS', playerId });
   }
@@ -75,6 +81,8 @@ export function matchQuestion(question, players = []) {
   if (has(q, /\bsix(es)?\b|\bmaximums?\b/)) return hit({ intent: 'BOUNDARY_COUNT', type: 'six' });
   if (has(q, /\bfours?\b/)) return hit({ intent: 'BOUNDARY_COUNT', type: 'four' });
   if (has(q, /\bextras?\b|\bwides?\b|\bno balls?\b|\bbyes?\b/)) return hit({ intent: 'EXTRAS_TOTAL' });
+  if (has(q, /\brequired\b|\basking rate\b|\brrr\b|\bneed(ed|s)?\b|\bto win\b/)) return hit({ intent: 'REQUIRED_RATE' });
+  if (has(q, /\bpartnership\b|\bstand\b/)) return hit({ intent: 'PARTNERSHIP' });
   if (has(q, /\brun rate\b|\brunrate\b|\brr\b|\bcrr\b/)) return hit({ intent: 'RUN_RATE' });
   if (has(q, /\bscore\b|\bscoreboard\b|\bhow many runs\b|\bwickets down\b/)) return hit({ intent: 'CURRENT_SCORE' });
   return { kind: 'none' };

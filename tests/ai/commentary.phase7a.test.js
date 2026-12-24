@@ -76,7 +76,7 @@ describe('Commentary pipeline (Phase 7a)', () => {
     const key = libraryKey(engineView(ball));
     expect(Array.isArray(library[key])).toBe(true);
     expect(ball.commentaryOrigin).toBe('library');
-    expect(ball.commentarySource).toBe('ai'); // library lines are AI-written
+    expect(ball.commentarySource).toBe('template'); // the phrase library is hand-written
     expect(library[key]).toContain(ball.commentary);
   });
 
@@ -132,7 +132,7 @@ describe('Commentary pipeline (Phase 7a)', () => {
 
     const stored = { library: lib.store.balls[0], gemini: store.balls[0], template: tpl.store.balls[0] };
     // Stored origin is exact; the contract value is 'ai' for library and Gemini lines.
-    const contract = { library: 'ai', gemini: 'ai', template: 'template' };
+    const contract = { library: 'template', gemini: 'ai', template: 'template' };
     for (const [origin, ball] of Object.entries(stored)) {
       expect(ball.commentaryOrigin).toBe(origin);
       expect(ball.commentarySource).toBe(contract[origin]);

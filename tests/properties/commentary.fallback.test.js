@@ -103,7 +103,7 @@ describe('Property 29: Commentary fallback and source labelling', () => {
           expect(validateLine(first.text, { squadNames })).toEqual({ ok: true });
         }
         const msg = buildBallMessage({ ...ball, seq, commentary: first.text, commentarySource: first.source });
-        expect(msg.commentarySource).toBe(first.source === 'template' ? 'template' : 'ai'); // contract value
+        expect(msg.commentarySource).toBe(first.source === 'gemini' ? 'ai' : 'template'); // contract value
         expect(msg.commentary).toBe(first.text);
       }),
       { numRuns: 200 },

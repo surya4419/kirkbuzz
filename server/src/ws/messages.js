@@ -50,6 +50,9 @@ export function buildBallMessage(ball) {
     },
     commentary: ball.commentary ?? '',
     commentarySource: contractSource(ball.commentarySource),
+    // Optional detailed AI line (Groq). Usually null when the ball is first sent; it follows
+    // as a { type: 'commentary', seq, text } message and is included on replay.
+    aiCommentary: ball.aiCommentary ?? null,
     timestamp: toIso(ball.timestamp ?? ball.createdAt),
   };
 }

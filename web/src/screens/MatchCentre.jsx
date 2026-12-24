@@ -47,6 +47,7 @@ export default function MatchCentre() {
   const [leaderboardMsg, setLeaderboardMsg] = useState(null);
 
   const [chatMsgs, setChatMsgs] = useState([]);
+  const [details, setDetails] = useState(() => new Map()); // seq -> detailed AI commentary
   const addChat = useCallback((list) => setChatMsgs((cur) => mergeChat(cur, list)), []);
 
   const [summary, setSummary] = useState(null);
@@ -135,6 +136,16 @@ export default function MatchCentre() {
         if (msg.type === 'prediction_window') setWindowMsg(msg);
         else if (msg.type === 'leaderboard') setLeaderboardMsg(msg);
         else if (msg.type === 'chat') setChatMsgs((cur) => mergeChat(cur, [msg]));
+        else if (msg.type === 'commentary' && Number.isInteger(msg.seq) && typeof msg.text === 'string') {
+          setDetails((cur) => {
+            const next = new Map(cur).set(msg.seq, msg.text);
+            for (const k of next.keys()) {
+              if (next.size <= 400) break; // keep the newest lines only
+              next.delete(k);
+            }
+            return next;
+          });
+        }
         else if (msg.type === 'summary') setSummary((cur) => mergeSummary(cur, normaliseSummary(msg)));
       },
     });
@@ -223,7 +234,7 @@ export default function MatchCentre() {
     : null;
   const result = sameCycle ? data?.result ?? null : null;
   const panels = {
-    live: <LiveTab balls={shown} summary={summary} />,
+    live: <LiveTab balls={shown} summary={summary} details={details} />,
     scorecard: lazyPanel(<ScorecardTab innings={innings} balls={shown} result={result} />),
     predict: lazyPanel(<PredictTab matchId={id} windowMsg={windowMsg} leaderboardMsg={leaderboardMsg} />),
     chat: lazyPanel(<ChatTab matchId={id} messages={chatMsgs} onMessages={addChat} />),

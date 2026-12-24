@@ -146,6 +146,57 @@ export async function runQuery(source, intent, { matchId, cycle } = {}) {
         evidence: seqs(list),
       };
     }
+    case 'PLAYER_BOUNDARIES': {
+      const list = balls.filter((b) => b.batterId === intent.playerId && isBoundary(b, intent.type));
+      return { empty: false, playerId: intent.playerId, type: intent.type, count: list.length, evidence: seqs(list) };
+    }
+    case 'BOWLER_FIGURES': {
+      const list = balls.filter((b) => b.bowlerId === intent.playerId);
+      const legal = list.filter((b) => b.legal).length;
+      const runs = list.reduce((s, b) => s + (b.extraType === 'bye' || b.extraType === 'legbye' ? 0 : b.totalRuns || 0), 0);
+      const wickets = list.filter(bowlerWicket).length;
+      return {
+        empty: false,
+        playerId: intent.playerId,
+        overs: `${Math.floor(legal / 6)}.${legal % 6}`,
+        runs,
+        wickets,
+        bowled: legal > 0 || list.length > 0,
+        evidence: seqs(list),
+      };
+    }
+    case 'REQUIRED_RATE': {
+      const target = latest.score?.target;
+      if (latest.innings !== 2 || target == null) return { empty: false, chasing: false, evidence: [latest.seq] };
+      const [o, b] = String(latest.score.overs).split('.').map(Number);
+      const ballsLeft = Math.max(0, 120 - (o * 6 + (b || 0)));
+      const need = Math.max(0, target - latest.score.runs);
+      return {
+        empty: false,
+        chasing: true,
+        need,
+        ballsLeft,
+        rate: ballsLeft > 0 ? Math.round((need * 600) / ballsLeft) / 100 : null,
+        evidence: [latest.seq],
+      };
+    }
+    case 'PARTNERSHIP': {
+      const list = balls.filter((b) => b.innings === latest.innings);
+      let start = 0;
+      list.forEach((b, i) => {
+        if (b.wicket) start = i + 1;
+      });
+      const stand = list.slice(start);
+      if (latest.wicket || stand.length === 0) return { empty: false, found: false, evidence: [latest.seq] };
+      return {
+        empty: false,
+        found: true,
+        batters: [latest.batterId, latest.nonStrikerId],
+        runs: stand.reduce((s, b) => s + (b.totalRuns || 0), 0),
+        balls: stand.filter((b) => b.legal).length,
+        evidence: seqs(stand),
+      };
+    }
     case 'LAST_OVER': {
       // Last completed over of the current innings (overs are 1-based).
       const list = balls.filter((b) => b.innings === latest.innings);

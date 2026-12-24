@@ -13,11 +13,20 @@ const email = z.string({ required_error: 'email is required' }).trim().min(3).ma
 const password = z.string({ required_error: 'password is required' }).min(8).max(72);
 
 /** Unknown keys (including `role`) are stripped, so a client can never choose a role (Req 6.7). */
-export const signupSchema = z.object({
-  email,
-  password,
-  name: z.string({ required_error: 'name is required' }).trim().min(1).max(40),
-});
+// The contract field is `name`. An older cached web build sent `displayName`, so that is
+// accepted as a fallback rather than failing a real sign-up with "name is required".
+export const signupSchema = z.preprocess(
+  (body) => {
+    if (!body || typeof body !== 'object' || body.name !== undefined || body.displayName === undefined) return body;
+    const { displayName, ...rest } = body;
+    return { ...rest, name: displayName };
+  },
+  z.object({
+    email,
+    password,
+    name: z.string({ required_error: 'name is required' }).trim().min(1).max(40),
+  }),
+);
 export const loginSchema = z.object({
   email: z.string({ required_error: 'email is required' }).trim().min(1).max(254),
   password: z.string({ required_error: 'password is required' }).min(1).max(1024),

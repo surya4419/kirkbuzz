@@ -289,7 +289,8 @@ describe('Property 31: Ask validation, grounding and evidence', () => {
         expect(source.calls.n).toBe(0);
         expect(res.grounded).toBe(false);
         expect(res.evidence).toEqual([]);
-        expect(res.answer).toMatch(/^Sorry, I can only answer questions about: /);
+        // Either refusal: unsupported (lists the intents) or an invented player ("... is not playing in this match.").
+        expect(res.answer).toMatch(/(^|\. )I can only answer from this match's ball-by-ball data\./);
         expect(res.answer).not.toContain(MARKER);
       }),
       { numRuns: 100 },

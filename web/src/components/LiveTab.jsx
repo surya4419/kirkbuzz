@@ -7,6 +7,8 @@ import { catchUpInfo, catchUpText, newBallsCount, newBallsLabel, shouldAutoScrol
 /** Most recent balls rendered in the Live tab. The store keeps every ball. */
 export const MAX_RENDERED_BALLS = 200;
 
+const NO_DETAILS = new Map();
+
 /** Runs per over (all runs, extras included), keyed by "innings:over". */
 function overTotals(balls) {
   const m = new Map();
@@ -18,7 +20,7 @@ function overTotals(balls) {
 }
 
 /** One ball row. Memoised: a row re-renders only when its ball object changes. */
-const BallRow = memo(function BallRow({ ball: b }) {
+const BallRow = memo(function BallRow({ ball: b, detail }) {
   const kind = chipKind(b);
   return (
     <li data-seq={b.seq} className="flex items-start gap-3 rounded border border-border bg-surface p-2">
@@ -40,13 +42,20 @@ const BallRow = memo(function BallRow({ ball: b }) {
             <span className="ml-2 rounded border border-accent px-1 text-xs font-bold text-accent">AI</span>
           ) : null}
         </p>
+        {detail ? (
+          <p data-testid="ai-commentary" className="mt-1 border-l-2 border-accent pl-2 text-sm">
+            <span className="mr-2 rounded border border-accent px-1 text-xs font-bold text-accent">AI</span>
+            {detail}
+          </p>
+        ) : null}
       </div>
     </li>
   );
 });
 
 /** Live tab: ball list, "N new balls" control and "Catch me up" banner. */
-export default function LiveTab({ balls, summary = null }) {
+/** `details`: seq -> detailed AI line that arrived after the ball (commentary messages). */
+export default function LiveTab({ balls, summary = null, details = NO_DETAILS }) {
   const listRef = useRef(null);
   const following = useRef(true);
   const [seenSeq, setSeenSeq] = useState(0);
@@ -145,7 +154,7 @@ export default function LiveTab({ balls, summary = null }) {
       >
         {visible.map((b) => (
           <Fragment key={b.seq}>
-            <BallRow ball={b} />
+            <BallRow ball={b} detail={details.get(b.seq) ?? b.aiCommentary ?? null} />
             {b.legal && b.ball === 6 ? (
               <li data-testid="over-end" className="py-1 text-center text-sm font-bold text-ink-muted">
                 End of over {b.over}: {totals.get(`${b.innings}:${b.over}`) ?? 0} runs, {b.score?.runs}/{b.score?.wickets}

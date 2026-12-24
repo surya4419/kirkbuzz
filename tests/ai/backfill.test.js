@@ -25,7 +25,7 @@ describe('I1-backfill', () => {
       expect(filter.$or).toEqual([{ commentary: '' }, { commentary: { $exists: false } }]);
       expect(Object.keys(update.$set).sort()).toEqual(['commentary', 'commentaryOrigin', 'commentarySource']);
       expect(['library', 'template']).toContain(update.$set.commentaryOrigin);
-      expect(update.$set.commentarySource).toBe(update.$set.commentaryOrigin === 'library' ? 'ai' : 'template');
+      expect(update.$set.commentarySource).toBe('template'); // library and template lines are both hand-written
       expect(validateLine(update.$set.commentary, { squadNames }).ok).toBe(true);
     }
   });

@@ -131,16 +131,37 @@ describe('I7 ask pipeline', () => {
     expect(events).toEqual(['cache', 'matcher', 'gemini']);
   });
 
-  it('I7a Gemini is not called when the matcher finds an Intent, or when the cache has the answer', async () => {
-    const { svc, counts } = setup();
-    await ask(svc, 'top scorer');
-    expect(events).toEqual(['cache', 'matcher', 'query']);
-    expect(counts.gemini).toBe(0);
+  it('I7a Gemini classifies a new question first; NONE falls back to the matcher; a repeat uses the cache', async () => {
+    const { svc, counts } = setup(); // the fake Gemini answers NONE
+    const res = await ask(svc, 'top scorer');
+    expect(events).toEqual(['cache', 'matcher', 'gemini', 'query']);
+    expect(counts.gemini).toBe(1);
+    expect(res.grounded).toBe(true); // the matcher's TOP_SCORER answered it
 
     events.length = 0;
     await ask(svc, 'Top  scorer?');
     expect(events).toEqual(['cache']);
-    expect(counts.gemini).toBe(0);
+    expect(counts.gemini).toBe(1);
+  });
+
+  it('I7a a valid Gemini intent is used, with the player resolved from the squads', async () => {
+    const { svc, counts } = setup({
+      gemini: { generate: async () => ({ ok: true, text: '{"intent":"PLAYER_RUNS","params":{"playerName":"Alpha One"}}' }) },
+    });
+    const res = await ask(svc, 'how is the opener doing');
+    expect(counts.gemini).toBe(1);
+    expect(res.answer).toMatch(/^Alpha One has scored/);
+    expect(res.grounded).toBe(true);
+  });
+
+  it('I5 a player who is not in either squad gets "not playing in this match"', async () => {
+    const { svc, counts } = setup({
+      gemini: { generate: async () => ({ ok: true, text: '{"intent":"PLAYER_RUNS","params":{"playerName":"Sachin Tendulkar"}}' }) },
+    });
+    const res = await ask(svc, 'How many runs has Sachin Tendulkar scored?');
+    expect(res.answer).toMatch(/^Sachin Tendulkar is not playing in this match\./);
+    expect(res.grounded).toBe(false);
+    expect(counts.find).toBe(0);
   });
 
   it('I7b the refusal for an unmatched question lists every Intent by its readable label, ungrounded, no evidence', async () => {
@@ -253,7 +274,7 @@ describe('I9 ask Gemini failure falls back to the matcher result', () => {
     const { svc, counts } = setup({ gemini: { generate: async () => ({ ok: false, reason: 'ERROR' }) } });
     const res = await ask(svc, 'top scorer');
     expect(res.grounded).toBe(true);
-    expect(counts.gemini).toBe(0);
+    expect(counts.gemini).toBe(1); // tried first, failed, the matcher answered
   });
 });
 

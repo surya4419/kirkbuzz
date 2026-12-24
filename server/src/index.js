@@ -32,8 +32,9 @@ import { createAskService } from './services/ask.js';
 import { defaultBallSource } from './ai/ask/queries.js';
 import { createGeminiClient } from './ai/geminiClient.js';
 import { createBudget } from './ai/budget.js';
-import { createLookAhead } from './ai/batcher.js';
-import { sampleOutcome } from './sim/sampler.js';
+import { createGroqClient } from './ai/groqClient.js';
+import { createDetailCommentary } from './ai/detailCommentary.js';
+import { createMongoUsageStore } from './ai/budget.js';
 import { createSummaryService } from './ai/summary.js';
 import { createPushService } from './services/push.js';
 import { pushRouter } from './routes/push.js';
@@ -289,11 +290,28 @@ export async function startRuntime({
     });
   gemini.announce?.();
   const playerNames = defaultPlayerNames();
-  const lookAhead = createLookAhead({
-    drawOutcome: () => sampleOutcome(systemRng),
-    gemini,
-    names: playerNames,
-    squadNames: [...playerNames.values()],
+  // Detailed commentary: Groq, in batches, only while watched. Its own daily counter
+  // (aiUsage ids "groq:YYYY-MM-DD") so it never eats Gemini's ask/moderation quota.
+  const usage = adapters.usageStore ?? createMongoUsageStore();
+  const groq =
+    adapters.groq ??
+    createGroqClient({
+      getConfig: () => config,
+      log: (line) => (log.warn ?? log.log)?.call(log, line),
+      budget: createBudget({
+        cap: Number(config.GROQ_DAILY_CAP ?? 1500),
+        store: { get: (d) => usage.get(`groq:${d}`), inc: (d) => usage.inc(`groq:${d}`) },
+        onError: (err) => log.error?.('[ai-budget]', err?.message ?? err),
+      }),
+    });
+  groq.announce?.();
+  const detail = createDetailCommentary({
+    groq,
+    presence: hub.presence,
+    batchSize: Number(config.DETAIL_BATCH ?? 20),
+    saveDetail: (matchId, seq, text) => store.setDetail?.(matchId, seq, text),
+    broadcastMessage: emitMessage,
+    onError: (err) => log.error('[detail]', err?.message ?? err),
   });
   // Innings summaries (Req 14): fired from the afterBall hook, never awaited by a delivery.
   const summaryService = createSummaryService({
@@ -314,17 +332,14 @@ export async function startRuntime({
         },
       }
     : null;
-  // Validated look-ahead lines are the commentary's pendingLines (Req 12.7, 12.9).
-  const commentary = commentaryFor ?? createCommentaryFor({ pendingLines: lookAhead.pendingLines, names: playerNames });
+  // Every ball gets its instant one-line commentary from the library (or a template).
+  const commentary = commentaryFor ?? createCommentaryFor({ names: playerNames });
 
   simulator = createSim({
     store,
-    lookAhead,
-    presence: hub.presence,
-    commentaryBatch: Number(config.COMMENTARY_BATCH ?? 6),
     rng: systemRng,
     queue,
-    hooks: composeHooks(predictionService?.hooks, summaryService.hooks, pushService.hooks, progressHooks),
+    hooks: composeHooks(predictionService?.hooks, summaryService.hooks, pushService.hooks, progressHooks, detail.hooks),
     broadcast: bridge ? emitBall : hub.broadcast, // without Redis: in-process, exactly as before
     rings: ringFor,
     ballIntervalMs: config.BALL_INTERVAL_MS,

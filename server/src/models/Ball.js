@@ -30,6 +30,10 @@ export function createBallStore(model = Ball) {
       return row ? row.seq : 0;
     },
 
+    /** Attach the detailed AI line to a stored ball. */
+    async setDetail(matchId, seq, text) {
+      await model.updateOne({ matchId, seq }, { $set: { aiCommentary: text } });
+    },
     /** Lowest stored seq of one cycle, or null when that cycle has no balls yet. */
     async firstSeqOfCycle(matchId, cycle) {
       const row = await model.findOne({ matchId, cycle }).sort({ seq: 1 }).lean();

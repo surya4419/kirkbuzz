@@ -53,6 +53,11 @@ export const envSchema = z.object({
   BALL_INTERVAL_MS: z.any().optional(),
   GEMINI_API_KEY: optional(z.string()),
   GEMINI_MODEL: optional(z.string()),
+  // Optional detailed commentary via Groq (off without a key).
+  GROQ_API_KEY: optional(z.string()),
+  GROQ_MODEL: optional(z.string()),
+  GROQ_DAILY_CAP: intString(0, Number.MAX_SAFE_INTEGER).default('1500'),
+  DETAIL_BATCH: intString(1, 60).default('20'),
   VAPID_PUBLIC_KEY: optional(z.string()),
   VAPID_PRIVATE_KEY: optional(z.string()),
   VAPID_SUBJECT: optional(z.string()),

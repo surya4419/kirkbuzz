@@ -300,7 +300,7 @@ describe('Commentary batching, presence and budget (Phase 7b)', () => {
     expect(b4.commentaryOrigin).toBe('template'); // its line failed validation
     expect(b4.commentary).not.toContain('4');
     for (const b of rig.store.balls) {
-      expect(buildBallMessage(b).commentarySource).toBe(b.commentaryOrigin === 'template' ? 'template' : 'ai');
+      expect(buildBallMessage(b).commentarySource).toBe(b.commentaryOrigin === 'gemini' ? 'ai' : 'template');
     }
     // Lines for balls 2 and 3 were consumed; tick 4 requested the next batch (seqs 5 to 7, the third invalid).
     expect([...rig.lookAhead.pendingLines.keys()]).toEqual([5, 6]);
@@ -462,7 +462,7 @@ describe('I6i Property 29 re-run with real batch parsing', () => {
             }
             if (r.source !== 'gemini') expect(validateLine(r.text, { squadNames })).toEqual({ ok: true });
             const msg = buildBallMessage({ ...ball, seq, commentary: r.text, commentarySource: r.source });
-            expect(msg.commentarySource).toBe(r.source === 'template' ? 'template' : 'ai'); // contract value
+            expect(msg.commentarySource).toBe(r.source === 'gemini' ? 'ai' : 'template'); // contract value
             expect(msg.commentary).toBe(r.text);
           }
         },
