@@ -10,18 +10,31 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "20"
-      # Secrets and settings are set in the Render dashboard (sync: false), never committed.
+      # Non-secret settings
+      - key: GEMINI_MODEL
+        value: gemini-3.1-flash-lite
+      - key: AI_DAILY_CAP
+        value: "500"
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_DAILY_CAP
+        value: "900"
+      - key: DETAIL_BATCH
+        value: "20"
+      - key: BALL_INTERVAL_MS
+        value: "2500"
+      # Secrets are set in the Render dashboard (sync: false), never committed.
       - key: MONGODB_URI
         sync: false
       - key: JWT_SECRET
-        sync: false
+        generateValue: true
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
       - key: GEMINI_API_KEY
         sync: false
-      - key: GEMINI_MODEL
+      - key: GROQ_API_KEY
         sync: false
       - key: VAPID_PUBLIC_KEY
         sync: false

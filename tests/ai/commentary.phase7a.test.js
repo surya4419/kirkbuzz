@@ -7,7 +7,7 @@
  *   I2   template fallback when no library line         (15.6, this file)
  *   I3   validator rejections: digit, number word, invented name (15.6, this file)
  *   I4   the 120-character limit                        (15.6, this file)
- *   I5   source labelling (library/gemini/template) on the stored ball and the ws message (15.6)
+ *   I5   source labelling (library/template) on the stored ball and the ws message (15.6)
  *   I5b  broadcast within 200 ms of the delivery tick, real simulator pipeline, fakes (15.6)
  *   I6   batching / presence / budget                   (17.5, Phase 7b)
  *   I7-I10 ask / summary cases                          (19.8, Phase 7c)
@@ -112,33 +112,23 @@ describe('Commentary pipeline (Phase 7a)', () => {
     for (const b of store.balls) expect(b.commentary.length).toBeLessThanOrEqual(120);
   });
 
-  it('I5 source labelling: library, gemini and template appear on the stored ball and the ws message', async () => {
+  it('I5 source labelling: library and template origins are stored; both are "template" on the wire', async () => {
     const library = loadLibrary();
-
-    // gemini: a validated pending line for seq 1 wins over the library
-    const pending = new Map([[1, 'A fine delivery that keeps the batter honest.']]);
-    const cf = createCommentaryFor({ library, pendingLines: pending, rng: seededRng(3) });
-    const { sim, store } = makeSim({ commentaryFor: cf });
-    await sim.simulate('demo', 'wicket'); // seq 1 -> gemini
-    await sim.simulate('demo', 'wicket'); // seq 2 -> no pending line, library or template
-    expect(store.balls[0].commentaryOrigin).toBe('gemini');
-    expect(store.balls[0].commentary).toBe('A fine delivery that keeps the batter honest.');
-    expect(['library', 'template']).toContain(store.balls[1].commentaryOrigin);
-
     const lib = makeSim({ commentaryFor: createCommentaryFor({ library, rng: seededRng(4) }) });
     await lib.sim.simulate('demo', 'wicket');
     const tpl = makeSim({ commentaryFor: createCommentaryFor({ library: {}, rng: seededRng(4) }) });
     await tpl.sim.simulate('demo', 'wicket');
 
-    const stored = { library: lib.store.balls[0], gemini: store.balls[0], template: tpl.store.balls[0] };
-    // Stored origin is exact; the contract value is 'ai' for library and Gemini lines.
-    const contract = { library: 'template', gemini: 'ai', template: 'template' };
+    // The default line is hand-written either way; only a model-written line is 'ai'
+    // (the Groq detail arrives separately as aiCommentary).
+    const stored = { library: lib.store.balls[0], template: tpl.store.balls[0] };
     for (const [origin, ball] of Object.entries(stored)) {
       expect(ball.commentaryOrigin).toBe(origin);
-      expect(ball.commentarySource).toBe(contract[origin]);
+      expect(ball.commentarySource).toBe('template');
       const msg = buildBallMessage(ball);
-      expect(msg.commentarySource).toBe(contract[origin]);
+      expect(msg.commentarySource).toBe('template');
       expect(msg.commentary).toBe(ball.commentary);
+      expect(msg.aiCommentary).toBeNull();
     }
   });
 

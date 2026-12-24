@@ -6,9 +6,8 @@ import { selectLine, loadLibrary, libraryKey } from '../../server/src/ai/comment
 import { validateLine } from '../../server/src/ai/validator.js';
 import { createCommentaryFor, defaultPlayerNames } from '../../server/src/index.js';
 import { buildBallMessage } from '../../server/src/ws/messages.js';
-import { arbGeminiBatch } from './geminiGenerators.js';
 
-const SOURCES = ['gemini', 'library', 'template'];
+const SOURCES = ['library', 'template'];
 const library = loadLibrary();
 const names = defaultPlayerNames();
 const squadNames = [...names.values()];
@@ -47,37 +46,31 @@ const seedRng = (seed) => {
   };
 };
 
-// Only validated lines reach the pending map in production (Req 12.2); the fake keeps those.
-const validated = (batch) => new Map([...batch].filter(([, l]) => validateLine(l, { squadNames }).ok));
-
-describe('Property 29: Commentary fallback and source labelling', () => {
-  it('Property 29: selectLine prefers gemini, then library, then template; text never empty', async () => {
+describe('Property 29: Default commentary fallback and source labelling', () => {
+  it('Property 29: selectLine uses the library, then a template; text never empty and always valid', async () => {
     await fc.assert(
-      fc.property(arbBall, arbGeminiBatch(), fc.integer({ min: 1, max: 12 }), fc.integer(), (ball, batch, seq, seed) => {
-        const pending = validated(batch);
+      fc.property(arbBall, fc.integer({ min: 1, max: 12 }), fc.integer(), (ball, seq, seed) => {
         const b = { ...ball, seq };
-        const r = selectLine({ ball: b, library, pendingLines: pending, templates: names, rng: seedRng(seed) });
+        const r = selectLine({ ball: b, library, templates: names, rng: seedRng(seed) });
         expect(SOURCES).toContain(r.source);
         expect(r.text.trim()).not.toBe('');
-        if (pending.has(seq)) {
-          expect(r).toEqual({ text: pending.get(seq), source: 'gemini' });
-        } else if ((library[libraryKey(b)] ?? []).length > 0) {
+        if ((library[libraryKey(b)] ?? []).length > 0) {
           expect(r.source).toBe('library');
           expect(library[libraryKey(b)]).toContain(r.text);
         } else {
           expect(r.source).toBe('template');
         }
-        if (r.source !== 'gemini') expect(validateLine(r.text, { squadNames })).toEqual({ ok: true });
+        expect(validateLine(r.text, { squadNames })).toEqual({ ok: true });
       }),
       { numRuns: 200 },
     );
   });
 
-  it('Property 29: a library miss with no pending line always yields a template line', async () => {
+  it('Property 29: a library miss always yields a template line', async () => {
     await fc.assert(
       fc.property(fc.constantFrom(...Object.keys(BY_KIND)), fc.integer(), (kind, seed) => {
         const ball = { ...ballFromKey(`nobody:nowhere:${kind}`), seq: 1 };
-        const r = selectLine({ ball, library, pendingLines: new Map(), templates: names, rng: seedRng(seed) });
+        const r = selectLine({ ball, library, templates: names, rng: seedRng(seed) });
         expect(r.source).toBe('template');
         expect(r.text.trim()).not.toBe('');
       }),
@@ -85,25 +78,14 @@ describe('Property 29: Commentary fallback and source labelling', () => {
     );
   });
 
-  it('Property 29: createCommentaryFor consumes a pending line once and labels messages correctly', async () => {
+  it('Property 29: createCommentaryFor lines are labelled "template" on the wire (they are hand-written)', async () => {
     await fc.assert(
-      fc.property(arbBall, arbGeminiBatch(), fc.integer({ min: 1, max: 12 }), fc.integer(), (ball, batch, seq, seed) => {
-        const pending = validated(batch);
-        const expected = pending.get(seq);
-        const cf = createCommentaryFor({ library, pendingLines: pending, names, rng: seedRng(seed) });
+      fc.property(arbBall, fc.integer({ min: 1, max: 12 }), fc.integer(), (ball, seq, seed) => {
+        const cf = createCommentaryFor({ library, names, rng: seedRng(seed) });
         const first = cf(ball, seq);
-        expect(SOURCES).toContain(first.source);
-        expect(first.text.trim()).not.toBe('');
-        if (expected !== undefined) {
-          expect(first).toEqual({ text: expected, source: 'gemini' });
-          expect(pending.has(seq)).toBe(false); // consumed
-          expect(cf(ball, seq).source).not.toBe('gemini'); // not reused
-        } else {
-          expect(first.source).not.toBe('gemini');
-          expect(validateLine(first.text, { squadNames })).toEqual({ ok: true });
-        }
+        expect(['library', 'template']).toContain(first.source);
         const msg = buildBallMessage({ ...ball, seq, commentary: first.text, commentarySource: first.source });
-        expect(msg.commentarySource).toBe(first.source === 'gemini' ? 'ai' : 'template'); // contract value
+        expect(msg.commentarySource).toBe('template');
         expect(msg.commentary).toBe(first.text);
       }),
       { numRuns: 200 },

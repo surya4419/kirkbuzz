@@ -5,7 +5,7 @@
  * pauses calls until the provider's Retry-After (or one minute) has passed.
  */
 export const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
-export const DEFAULT_GROQ_MODEL = 'llama-3.1-8b-instant';
+export const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-120b';
 export const GROQ_TIMEOUT_MS = 20_000;
 
 /** POST one chat completion; resolves the reply text or throws { status }. */

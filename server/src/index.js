@@ -133,23 +133,11 @@ export const BALLS_PAGE = 5000;
 export const defaultPlayerNames = playerNameMap;
 
 /**
- * Synchronous commentary hook for the simulator (Req 12.1, 12.2, 12.9): no I/O,
- * so it never delays the broadcast. `pendingLines` (seq -> validated Gemini line)
- * is filled by the async Gemini path; otherwise library, then template.
+ * Synchronous commentary hook for the simulator: no I/O, so it never delays the
+ * broadcast. Library line first, then a slot template.
  */
-export function createCommentaryFor({
-  library = loadLibrary(),
-  pendingLines = new Map(),
-  names = defaultPlayerNames(),
-  rng = systemRng,
-} = {}) {
-  const commentaryFor = (ball, seq) => {
-    const r = selectLine({ ball: { ...ball, seq }, library, pendingLines, templates: names, rng });
-    pendingLines.delete?.(seq);
-    return r;
-  };
-  commentaryFor.pendingLines = pendingLines;
-  return commentaryFor;
+export function createCommentaryFor({ library = loadLibrary(), names = defaultPlayerNames(), rng = systemRng } = {}) {
+  return (ball, seq) => selectLine({ ball: { ...ball, seq }, library, templates: names, rng });
 }
 
 /**
@@ -299,7 +287,7 @@ export async function startRuntime({
       getConfig: () => config,
       log: (line) => (log.warn ?? log.log)?.call(log, line),
       budget: createBudget({
-        cap: Number(config.GROQ_DAILY_CAP ?? 1500),
+        cap: Number(config.GROQ_DAILY_CAP ?? 900),
         store: { get: (d) => usage.get(`groq:${d}`), inc: (d) => usage.inc(`groq:${d}`) },
         onError: (err) => log.error?.('[ai-budget]', err?.message ?? err),
       }),

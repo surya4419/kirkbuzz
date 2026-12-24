@@ -1,4 +1,4 @@
-// Commentary_Service line selection (Req 12.1, 12.2, 12.9). Pure: no network, no I/O.
+// Default commentary line selection. Pure: no network, no I/O.
 import { createRequire } from 'node:module';
 import { kindOf, templateLine } from './templates.js';
 
@@ -15,16 +15,13 @@ export function loadLibrary() {
 }
 
 /**
- * pendingLines: Map<seq, string> of already-validated Gemini lines (or a plain object).
- * templates: map of player id to display name, passed to templateLine.
- * @returns {{ text: string, source: 'gemini' | 'library' | 'template' }}
+ * The instant default line for a ball: the phrase library first, then a slot template.
+ * `templates` maps player id to display name, for templateLine.
+ * The optional AI detail line comes later, from ai/detailCommentary.js.
+ * @returns {{ text: string, source: 'library' | 'template' }}
  */
-export function selectLine({ ball, library = {}, pendingLines, templates, rng = Math.random }) {
-  const pending = pendingLines instanceof Map ? pendingLines.get(ball.seq) : pendingLines?.[ball.seq];
-  if (typeof pending === 'string' && pending.trim() !== '') return { text: pending, source: 'gemini' };
-
+export function selectLine({ ball, library = {}, templates, rng = Math.random }) {
   const lines = library?.[libraryKey(ball)];
   if (Array.isArray(lines) && lines.length > 0) return { text: pick(rng, lines), source: 'library' };
-
   return { text: templateLine(ball, templates, rng), source: 'template' };
 }

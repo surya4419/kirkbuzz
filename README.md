@@ -77,10 +77,9 @@ Optional:
 | `GEMINI_API_KEY` | Google AI Studio key. Without it the AI features use library and template fallbacks |
 | `GEMINI_MODEL` | Real Gemini model name, for example `gemini-2.0-flash`. A wrong name returns HTTP 404 and falls back |
 | `AI_DAILY_CAP` | Maximum Gemini calls per UTC day (default 500) |
-| `COMMENTARY_BATCH` | Not used since detailed commentary moved to Groq (kept for compatibility) |
 | `GROQ_API_KEY` | Groq key for the optional detailed commentary. Without it each ball keeps its default line only |
-| `GROQ_MODEL` | Groq model name (default `llama-3.1-8b-instant`) |
-| `GROQ_DAILY_CAP` | Maximum Groq calls per UTC day (default 1500) |
+| `GROQ_MODEL` | Groq model name (default `openai/gpt-oss-120b`) |
+| `GROQ_DAILY_CAP` | Maximum Groq calls per UTC day (default 900) |
 | `DETAIL_BATCH` | Balls per Groq detailed-commentary request (default 20) |
 | `BALL_INTERVAL_MS` | Milliseconds between simulated balls. Integer 500 to 3000, default 2500. Anything else uses the default and logs a warning |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web push keys from `generate-vapid` |
