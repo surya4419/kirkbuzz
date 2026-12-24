@@ -30,6 +30,11 @@ export function createBallStore(model = Ball) {
       return row ? row.seq : 0;
     },
 
+    /** Lowest stored seq of one cycle, or null when that cycle has no balls yet. */
+    async firstSeqOfCycle(matchId, cycle) {
+      const row = await model.findOne({ matchId, cycle }).sort({ seq: 1 }).lean();
+      return row ? row.seq : null;
+    },
     /** The last `n` balls of the match, ascending by seq. */
     async lastBalls(matchId, n = DEFAULT_BALLS_LIMIT) {
       const rows = await model.find({ matchId }).sort({ seq: -1 }).limit(n).lean();

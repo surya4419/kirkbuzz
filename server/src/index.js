@@ -333,7 +333,19 @@ export async function startRuntime({
   });
 
   const peekable = { peek: (id) => simulator.peek(id)?.state ?? null };
-  api.use(matchesRouter({ matches, players, simulator: peekable, summary: summaryService, isKnownMatch }));
+  // Feed position for a fresh page load: the client fetches the current cycle's
+  // balls (seq >= cycleStartSeq) and then connects with since=lastSeq, instead of
+  // replaying the whole stored history.
+  const feed = {
+    async info(id) {
+      const latest = rings.get(id)?.latestSeq?.() ?? null;
+      const lastSeq = latest ?? (await store.maxSeq(id));
+      const cycle = simulator.peek(id)?.cycle ?? null;
+      const first = cycle == null ? null : await store.firstSeqOfCycle(id, cycle);
+      return { lastSeq, cycle, cycleStartSeq: first ?? lastSeq + 1 };
+    },
+  };
+  api.use(matchesRouter({ matches, players, simulator: peekable, summary: summaryService, isKnownMatch, feed }));
   api.use(ballsRouter({ matches, balls }));
   if (adapters.users) api.use(authRouter({ users: adapters.users, secret: () => config.JWT_SECRET }));
 

@@ -43,6 +43,25 @@ export function catchUpText(info) {
   return `You missed ${info.missed} ${info.missed === 1 ? 'ball' : 'balls'}.${score}`;
 }
 
+/**
+ * Seq the client store starts from on a fresh load: the ball before the current cycle.
+ * Without cycleStartSeq (older server) it falls back to lastSeq, i.e. live only.
+ */
+export function startSeqFor(snapshot) {
+  const start = snapshot?.cycleStartSeq;
+  if (Number.isSafeInteger(start) && start >= 1) return start - 1;
+  const last = snapshot?.lastSeq;
+  return Number.isSafeInteger(last) && last >= 0 ? last : 0;
+}
+
+/** Balls of the newest ball's cycle only, so a new cycle starts with a clean feed. */
+export function currentCycleBalls(balls) {
+  const list = balls ?? [];
+  const cycle = list[list.length - 1]?.cycle;
+  if (cycle == null) return list;
+  return list.filter((b) => b.cycle === cycle);
+}
+
 /** True when a ball is fresh enough to announce to screen readers (skips backlog and replays). */
 export function isLiveBall(ball, now = Date.now(), maxAgeMs = LIVE_BALL_MAX_AGE_MS) {
   const t = Date.parse(ball?.timestamp);

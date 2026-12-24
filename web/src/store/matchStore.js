@@ -9,8 +9,10 @@
 //   Otherwise the stored balls and lastSeq stay unchanged.
 // missing() -> ascending Seqs absent between lastSeq + 1 and the highest held Seq ([] when no gap).
 
-export function createMatchStore() {
-  let lastSeq = 0;
+// startSeq: the store begins as if every ball up to startSeq was already seen, so a fresh
+// page load does not ask for (or gap-fill) history from seq 1.
+export function createMatchStore({ startSeq = 0 } = {}) {
+  let lastSeq = Number.isSafeInteger(startSeq) && startSeq > 0 ? startSeq : 0;
   const balls = [];
   const held = new Map(); // seq -> ball, all with seq > lastSeq + 1 at hold time
   const listeners = new Set();

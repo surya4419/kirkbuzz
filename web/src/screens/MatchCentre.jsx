@@ -13,7 +13,7 @@ import ScoreBlock from '../components/ScoreBlock.jsx';
 import StateView from '../components/StateView.jsx';
 import { connectionKind } from '../components/stateKind.js';
 import Tabs from '../components/Tabs.jsx';
-import { isLiveBall, playerNames } from './matchCentreHelpers.js';
+import { currentCycleBalls, isLiveBall, playerNames, startSeqFor } from './matchCentreHelpers.js';
 import { isOffline, offlineMessage } from './offlineHelpers.js';
 
 // Live is the default tab and stays eager. The other tabs load on first open.
@@ -106,7 +106,11 @@ export default function MatchCentre() {
   // Live stream: store + ws client.
   useEffect(() => {
     if (status !== 'ready') return undefined;
-    const store = createMatchStore();
+    // Start at the current cycle, not seq 0: load its balls over REST, then the socket
+    // connects with since=<last loaded seq> and only replays what was bowled in between.
+    const startSeq = startSeqFor(data);
+    const store = createMatchStore({ startSeq });
+    let cancelled = false;
     setBalls([]);
     setCaughtUp(false);
     let announced = 0;
@@ -133,11 +137,21 @@ export default function MatchCentre() {
         else if (msg.type === 'summary') setSummary((cur) => mergeSummary(cur, normaliseSummary(msg)));
       },
     });
-    client.start();
+    api(`/matches/${encodeURIComponent(id)}/balls?since=${startSeq}`)
+      .then((d) => {
+        if (!cancelled && Array.isArray(d?.balls)) store.merge(d.balls);
+      })
+      .catch(() => {}) // the socket replays from startSeq instead
+      .finally(() => {
+        if (!cancelled) client.start();
+      });
     return () => {
+      cancelled = true;
       unsub();
       client.stop();
     };
+    // data is read once per load; the scorecard refresh must not restart the stream.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, status, announcer]);
 
   // Refresh the state snapshot for the scorecard when new balls arrive while it is open.
@@ -185,12 +199,13 @@ export default function MatchCentre() {
     lastUpdated: cachedAt ?? fetchedAt,
   });
   const newest = balls[balls.length - 1];
+  const shown = currentCycleBalls(balls);
   const panels = {
-    live: <LiveTab balls={balls} names={names} summary={summary} />,
-    scorecard: lazyPanel(<ScorecardTab state={data?.state} balls={balls} names={names} />),
+    live: <LiveTab balls={shown} names={names} summary={summary} />,
+    scorecard: lazyPanel(<ScorecardTab state={data?.state} balls={shown} names={names} />),
     predict: lazyPanel(<PredictTab matchId={id} windowMsg={windowMsg} leaderboardMsg={leaderboardMsg} />),
     chat: lazyPanel(<ChatTab matchId={id} messages={chatMsgs} onMessages={addChat} />),
-    ask: lazyPanel(<AskTab matchId={id} balls={balls} names={names} />),
+    ask: lazyPanel(<AskTab matchId={id} balls={shown} names={names} />),
   };
 
 
@@ -206,7 +221,7 @@ export default function MatchCentre() {
         </div>
       ) : null}
       <ScoreBlock title={data?.match?.title} score={newest?.score ?? null} innings={newest?.innings ?? data?.state?.innings} />
-      <OverTape balls={balls} />
+      <OverTape balls={shown} />
       <div className="my-2" data-testid="connection">
         {connectionKind(conn, caughtUp) ? <StateView kind={connectionKind(conn, caughtUp)} /> : null}
       </div>

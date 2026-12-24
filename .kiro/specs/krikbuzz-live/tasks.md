@@ -542,16 +542,16 @@ Every checkpoint means the following, in order:
 - [x] 24. Checkpoint - Phase 9 complete
   - Run the full test suite (and the Redis integration suite when `REDIS_URL` is set) and show the real console output with pass and fail counts. On the live link, install the PWA, go offline, and receive a wicket push on a real device. After the user has tested, commit with the test output and push. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 25. Phase 10: README and final check
-  - [ ] 25.1 Write the README
+- [x] 25. Phase 10: README and final check
+  - [x] 25.1 Write the README
     - Cover assumptions and limits, setup and the environment variables (names only, no secret values and no admin password), the phased delivery, how a reconnecting fan receives the missed balls (subscribe, replay, flush, and the client gap fetch), how the AI is prevented from inventing statistics (validator, fixed templates, Intent-only Gemini output), the scaling notes with the first component to fail at 100,000 concurrent fans, the reason, the observable failure and the ordered mitigation steps including `REDIS_URL`, the note to check the Gemini provider quota day (midnight Pacific) against `AI_DAILY_CAP`, and the multi-instance follow-up
     - _Requirements: 18.7, 20.6, 20.7, 20.8, 20.9_
 
-  - [ ] 25.2 Add the secrets scan
+  - [x] 25.2 Add the secrets scan
     - Add a script that scans tracked files and the git history for passwords, API keys, tokens and private keys, and checks that `.env.example` is the only committed environment file with placeholder values and that `.env` is ignored
     - _Requirements: 1.4, 1.5, 20.10_
 
-  - [ ] 25.3 Write documentation checks
+  - [x] 25.3 Write documentation checks
     - A Vitest test that the README contains the reconnect, AI-safety and 100,000-fan sections and no secret values, and that `.env.example` lists every Config variable name
     - _Requirements: 1.5, 18.7, 20.6, 20.7, 20.8, 20.9, 20.10_
 
