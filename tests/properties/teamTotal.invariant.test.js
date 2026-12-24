@@ -4,7 +4,7 @@ import { applyBall } from '../../server/src/engine/applyBall.js';
 import { arbInitialState, arbOutcome, arbValidState } from './generators.js';
 
 const batterRuns = (s) => Object.values(s.batters).reduce((a, b) => a + b.runs, 0);
-const extrasSum = (e) => e.wide + e.noball + e.bye;
+const extrasSum = (e) => e.wide + e.noball + e.bye + e.legbye;
 
 function checkInvariant(s) {
   expect(s.runs).toBe(batterRuns(s) + s.extras.total);
@@ -14,8 +14,8 @@ function checkInvariant(s) {
 describe('team total invariant', () => {
   // Feature: krikbuzz-live, Property 2: Team total equals batter runs plus extras
   // **Validates: Requirements 2.13, 2.2, 2.3**
-  it('Property 2: team total equals batter runs plus extras after every ball and never decreases', () => {
-    fc.assert(
+  it('Property 2: team total equals batter runs plus extras after every ball and never decreases', async () => {
+    await fc.assert(
       fc.property(arbInitialState, fc.array(arbOutcome, { maxLength: 200 }), (init, outcomes) => {
         let s = init;
         checkInvariant(s);
@@ -32,8 +32,8 @@ describe('team total invariant', () => {
     );
   });
 
-  it('Property 2: invariant holds from arbitrary reachable states', () => {
-    fc.assert(
+  it('Property 2: invariant holds from arbitrary reachable states', async () => {
+    await fc.assert(
       fc.property(arbValidState, fc.array(arbOutcome, { maxLength: 30 }), (start, outcomes) => {
         let s = start;
         checkInvariant(s);

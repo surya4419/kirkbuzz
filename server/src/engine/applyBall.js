@@ -34,18 +34,26 @@ export function applyBall(state, outcome) {
   const overIndex = Math.floor(s.legalBalls / 6);
 
   // Runs split: batter runs vs extras.
+  //   wide:       1 penalty + any runs run, all extras
+  //   no ball:    1 penalty extra; runs hit off the bat go to the batter
+  //   bye/legbye: all extras, bowler not charged
   let batRuns = 0;
   let extras = 0;
   let extraType = null;
   if (type === 'runs' || isWicket) {
     batRuns = r;
-  } else if (type === 'wide' || type === 'noball') {
+  } else if (type === 'wide') {
     extras = 1 + r;
-    extraType = type;
-  } else if (type === 'bye') {
+    extraType = 'wide';
+  } else if (type === 'noball') {
+    batRuns = r;
+    extras = 1;
+    extraType = 'noball';
+  } else if (type === 'bye' || type === 'legbye') {
     extras = r;
-    extraType = 'bye';
+    extraType = type;
   }
+  const scoringShot = type === 'runs' || type === 'noball';
   const total = batRuns + extras;
 
   // Team totals.
@@ -60,15 +68,15 @@ export function applyBall(state, outcome) {
   if (batter) {
     batter.runs += batRuns;
     if (type !== 'wide') batter.balls += 1;
-    if (type === 'runs' && r === 4) batter.fours += 1;
-    if (type === 'runs' && r === 6) batter.sixes += 1;
+    if (scoringShot && r === 4) batter.fours += 1;
+    if (scoringShot && r === 6) batter.sixes += 1;
   }
 
-  // Bowler (byes are not charged; run outs give no wicket).
+  // Bowler (byes and leg byes are not charged; run outs give no wicket).
   const bowler = s.bowlers[bowlerId];
   if (bowler) {
     if (legal) bowler.legalBalls += 1;
-    bowler.runs += type === 'bye' ? 0 : total;
+    bowler.runs += type === 'bye' || type === 'legbye' ? 0 : total;
     if (isWicket && !isRunOut) bowler.wickets += 1;
   }
 

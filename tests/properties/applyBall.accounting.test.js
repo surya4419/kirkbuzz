@@ -6,8 +6,8 @@ import { arbStateAndOutcome } from './generators.js';
 describe('applyBall accounting properties', () => {
   // Feature: krikbuzz-live, Property 3: Ball accounting by outcome type
   // **Validates: Requirements 2.2, 2.3, 2.4, 2.5**
-  it('Property 3: Ball accounting by outcome type', () => {
-    fc.assert(
+  it('Property 3: Ball accounting by outcome type', async () => {
+    await fc.assert(
       fc.property(arbStateAndOutcome, ({ state, outcome }) => {
         const res = applyBall(state, outcome);
         expect(res.ok).toBe(true);
@@ -22,14 +22,24 @@ describe('applyBall accounting properties', () => {
         const bowlerBefore = state.bowlers[state.bowler];
         const bowlerAfter = next.bowlers[state.bowler];
 
-        if (outcome.type === 'wide' || outcome.type === 'noball') {
+        const dBowlerRuns = bowlerAfter.runs - bowlerBefore.runs;
+        if (outcome.type === 'wide') {
           expect(dRuns).toBe(1 + r);
           expect(dExtras).toBe(1 + r);
+          expect(dBatRuns).toBe(0);
+          expect(dBowlerRuns).toBe(1 + r);
           expect(dLegal).toBe(0);
-        } else if (outcome.type === 'bye') {
+        } else if (outcome.type === 'noball') {
+          expect(dRuns).toBe(1 + r);
+          expect(dExtras).toBe(1);
+          expect(dBatRuns).toBe(r);
+          expect(dBowlerRuns).toBe(1 + r);
+          expect(dLegal).toBe(0);
+        } else if (outcome.type === 'bye' || outcome.type === 'legbye') {
           expect(dRuns).toBe(r);
           expect(dExtras).toBe(r);
           expect(dBatRuns).toBe(0);
+          expect(dBowlerRuns).toBe(0);
           expect(dLegal).toBe(1);
         } else {
           expect(dLegal).toBe(1);

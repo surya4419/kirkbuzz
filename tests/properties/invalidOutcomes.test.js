@@ -29,7 +29,7 @@ const arbInvalidOutcome = fc.oneof(
   fc.record({ type: fc.constant('bye'), runs: fc.oneof(fc.constant(0), badRuns) }),
   // unknown types
   fc.record({
-    type: fc.string().filter((t) => !['runs', 'wide', 'noball', 'bye', 'wicket'].includes(t)),
+    type: fc.string().filter((t) => !['runs', 'wide', 'noball', 'bye', 'legbye', 'wicket'].includes(t)),
     runs: fc.integer({ min: 0, max: 6 }),
   }),
   // invalid dismissals
@@ -54,8 +54,8 @@ const arbInvalidOutcome = fc.oneof(
 describe('invalid outcome properties', () => {
   // Feature: krikbuzz-live, Property 7: Invalid outcomes leave state unchanged
   // **Validates: Requirements 2.14, 2.15**
-  it('Property 7: Invalid outcomes leave state unchanged (invalid runs, unknown types, dismissals, bye 0)', () => {
-    fc.assert(
+  it('Property 7: Invalid outcomes leave state unchanged (invalid runs, unknown types, dismissals, bye 0)', async () => {
+    await fc.assert(
       fc.property(arbValidState, arbInvalidOutcome, (state, outcome) => {
         expectRejected(state, outcome);
       }),
@@ -63,8 +63,8 @@ describe('invalid outcome properties', () => {
     );
   });
 
-  it('Property 7: Invalid outcomes leave state unchanged (bye with 0 runs)', () => {
-    fc.assert(
+  it('Property 7: Invalid outcomes leave state unchanged (bye with 0 runs)', async () => {
+    await fc.assert(
       fc.property(arbValidState, (state) => {
         expectRejected(state, { type: 'bye', runs: 0 }, 'INVALID_RUNS');
       }),
@@ -72,9 +72,9 @@ describe('invalid outcome properties', () => {
     );
   });
 
-  it('Property 7: Invalid outcomes leave state unchanged (no bowler available)', () => {
+  it('Property 7: Invalid outcomes leave state unchanged (no bowler available)', async () => {
     const legalOutcome = arbOutcome.filter((o) => o.type !== 'wide' && o.type !== 'noball');
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 15 }), // overs already bowled by the lone bowler's teammates
         legalOutcome,

@@ -1,6 +1,6 @@
 // Engine state factory and outcome validation (Req 2.14).
 
-export const OUTCOME_TYPES = ['runs', 'wide', 'noball', 'bye', 'wicket'];
+export const OUTCOME_TYPES = ['runs', 'wide', 'noball', 'bye', 'legbye', 'wicket'];
 export const DISMISSALS = ['bowled', 'caught', 'lbw', 'stumped', 'hitwicket', 'runout'];
 export const MAX_BOWLER_BALLS = 24; // 4 overs
 
@@ -39,7 +39,7 @@ export function createInningsState({
     runs: 0,
     wickets: 0,
     legalBalls: 0,
-    extras: { wide: 0, noball: 0, bye: 0, total: 0 },
+    extras: { wide: 0, noball: 0, bye: 0, legbye: 0, total: 0 },
     striker: battingOrder[0] ?? null,
     nonStriker: battingOrder[1] ?? null,
     bowler: bowler ?? bowlerIds[0] ?? null,
@@ -65,7 +65,7 @@ export function validateOutcome(outcome) {
   const { type, runs, dismissal } = outcome;
   if (!OUTCOME_TYPES.includes(type)) return { ok: false, reason: 'UNKNOWN_TYPE' };
 
-  if (type === 'bye') {
+  if (type === 'bye' || type === 'legbye') {
     if (!isInt(runs, 1, 6)) return { ok: false, reason: 'INVALID_RUNS' };
   } else if (type === 'wicket') {
     if (!DISMISSALS.includes(dismissal)) return { ok: false, reason: 'INVALID_DISMISSAL' };

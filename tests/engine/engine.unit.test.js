@@ -34,13 +34,29 @@ describe('Engine unit tests', () => {
     expect(r2.state.batters.bat1.runs).toBe(0);
   });
 
-  it('E2 no-ball adds 1 + runs, legal balls unchanged, runs credited as extras', () => {
+  it('E2 no-ball adds 1 + bat runs, legal balls unchanged, bat runs credited to the batter', () => {
     const r = apply(fresh(), { type: 'noball', runs: 4 });
     expect(r.state.runs).toBe(5);
-    expect(r.state.extras.noball).toBe(5);
+    expect(r.state.extras.noball).toBe(1);
+    expect(r.state.batters.bat1.runs).toBe(4);
+    expect(r.state.batters.bat1.fours).toBe(1);
+    expect(r.state.batters.bat1.balls).toBe(1); // the batter faced it
+    expect(r.state.bowlers.bowl1.runs).toBe(5); // bowler charged penalty and bat runs
     expect(r.state.legalBalls).toBe(0);
     expect(r.ball.extraType).toBe('noball');
+    expect(r.ball.runs).toBe(4);
+    expect(r.ball.extras).toBe(1);
+    expect(r.ball.totalRuns).toBe(5);
     expect(r.ball.legal).toBe(false);
+  });
+  it('E2b leg bye adds runs as extras, legal, bowler not charged', () => {
+    const r = apply(fresh(), { type: 'legbye', runs: 1 });
+    expect(r.state.runs).toBe(1);
+    expect(r.state.extras.legbye).toBe(1);
+    expect(r.state.batters.bat1.runs).toBe(0);
+    expect(r.state.legalBalls).toBe(1);
+    expect(r.state.bowlers.bowl1.runs).toBe(0);
+    expect(r.ball.extraType).toBe('legbye');
   });
 
   it('E3 bye adds runs as extras, not to batter, and counts as a legal ball', () => {

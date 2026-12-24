@@ -35,9 +35,10 @@ export function sampleOutcome(rng) {
     const dismissal = DISMISSALS[Math.floor(rng() * DISMISSALS.length)];
     return { type: 'wicket', dismissal, runs: 0 };
   }
-  // extras: wide 60%, no-ball 25%, bye 15%
+  // extras: wide 60%, no-ball 25%, bye 7.5%, leg bye 7.5%
   const y = rng();
   if (y < 0.6) return { type: 'wide', runs: 0 };
   if (y < 0.85) return { type: 'noball', runs: 0 };
-  return { type: 'bye', runs: 1 };
+  if (y < 0.925) return { type: 'bye', runs: 1 };
+  return { type: 'legbye', runs: 1 };
 }

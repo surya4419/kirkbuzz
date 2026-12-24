@@ -33,7 +33,7 @@ export const arbInitialState = fc
 export const arbOutcome = fc.oneof(
   { arbitrary: fc.record({ type: fc.constant('runs'), runs: fc.integer({ min: 0, max: 6 }) }), weight: 6 },
   { arbitrary: fc.record({ type: fc.constantFrom('wide', 'noball'), runs: fc.integer({ min: 0, max: 6 }) }), weight: 2 },
-  { arbitrary: fc.record({ type: fc.constant('bye'), runs: fc.integer({ min: 1, max: 6 }) }), weight: 1 },
+  { arbitrary: fc.record({ type: fc.constantFrom('bye', 'legbye'), runs: fc.integer({ min: 1, max: 6 }) }), weight: 1 },
   {
     arbitrary: fc.record({
       type: fc.constant('wicket'),
