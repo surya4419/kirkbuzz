@@ -11,6 +11,26 @@ const withTimeout = (promise, ms) => {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 };
 
+const DISMISSAL = { bowled: 'b', caught: 'c', lbw: 'lbw b', stumped: 'st b', hitwicket: 'hit wkt b', runout: 'run out' };
+
+/**
+ * Notification for a wicket ball: who is out, how, and the score after the ball. Every
+ * figure comes from the stored ball. `tag` makes a new wicket alert replace the last one.
+ */
+export function wicketPayload(ball) {
+  const s = ball?.score ?? {};
+  const type = ball?.dismissal?.type ?? (typeof ball?.dismissal === 'string' ? ball.dismissal : null);
+  const who = ball?.dismissal?.player ?? ball?.batter ?? 'A batter';
+  const how = type === 'runout' ? 'run out' : type && ball?.bowler ? `${DISMISSAL[type] ?? type} ${ball.bowler}` : 'out';
+  const score = s.runs != null ? `${s.runs}/${s.wickets} (${s.overs} ov)` : '';
+  return {
+    title: `Wicket! ${who} ${how}`,
+    body: [score, ball?.commentary].filter(Boolean).join(' · ') || 'A wicket has fallen.',
+    matchId: ball?.matchId ?? null,
+    tag: `wicket-${ball?.matchId ?? 'match'}`,
+  };
+}
+
 /** Mongoose-backed subscription store. */
 export function createPushStore(Model = PushSub) {
   return {
@@ -18,6 +38,9 @@ export function createPushStore(Model = PushSub) {
       await Model.updateOne({ endpoint }, { $set: { keys, userId } }, { upsert: true });
     },
     list: async () => Model.find({}).lean(),
+    removeFor: async (endpoint, userId) => {
+      await Model.deleteOne({ endpoint, userId });
+    },
     remove: async (endpoint) => {
       await Model.deleteOne({ endpoint });
     },
@@ -50,11 +73,8 @@ export function createPushService({ config = {}, store = createPushStore(), webp
 
   async function notifyWicket(ball) {
     const subs = await store.list();
-    const payload = JSON.stringify({
-      title: 'Wicket!',
-      body: ball?.commentary ?? 'A wicket has fallen.',
-      matchId: ball?.matchId ?? null,
-    });
+    if (subs.length === 0) return;
+    const payload = JSON.stringify(wicketPayload(ball));
     await Promise.all(
       subs.map(async (sub) => {
         try {
@@ -82,6 +102,7 @@ export function createPushService({ config = {}, store = createPushStore(), webp
     enabled: true,
     publicKey: pub,
     saveSubscription,
+    removeSubscription: ({ endpoint, userId }) => store.removeFor?.(endpoint, String(userId)),
     notifyWicket,
     hooks: {
       afterBall({ matchId, record }) {
@@ -97,6 +118,7 @@ function disabledService() {
     enabled: false,
     publicKey: null,
     saveSubscription: async () => {},
+    removeSubscription: async () => {},
     notifyWicket: async () => {},
     hooks: {},
   };

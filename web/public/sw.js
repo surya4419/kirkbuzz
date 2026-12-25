@@ -136,6 +136,10 @@ self.addEventListener('push', function (event) {
   event.waitUntil(
     self.registration.showNotification(data.title || 'Krikbuzz Live', {
       body: data.body || 'A wicket has fallen.',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag: data.tag || 'wicket',
+      renotify: true, // a new wicket replaces the last alert and still buzzes
       data: { matchId: data.matchId || null },
     }),
   );

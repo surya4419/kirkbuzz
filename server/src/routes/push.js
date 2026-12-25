@@ -17,7 +17,10 @@ export const subscriptionSchema = z.object({
   }),
 });
 
-/** GET /push/public-key (public), POST /push/subscribe (fan only). */
+/**
+ * GET /push/public-key (public), POST /push/subscribe and DELETE /push/subscribe
+ * (signed-in fans; admins have fan rights).
+ */
 export function pushRouter({ push, users, secret }) {
   const router = Router();
   const requireAuth = createRequireAuth({ secret, findUserById: (id) => users.findById(id) });
@@ -31,7 +34,7 @@ export function pushRouter({ push, users, secret }) {
   router.post(
     '/push/subscribe',
     requireAuth,
-    requireRole('fan'),
+    requireRole('fan', 'admin'),
     enabled,
     validate(subscriptionSchema),
     async (req, res, next) => {
@@ -45,5 +48,13 @@ export function pushRouter({ push, users, secret }) {
     },
   );
 
+  router.delete('/push/subscribe', requireAuth, validate(z.object({ endpoint: z.string().max(2048) })), async (req, res, next) => {
+    try {
+      await push.removeSubscription({ endpoint: req.valid.body.endpoint, userId: req.user.id });
+      res.status(204).end();
+    } catch (err) {
+      next(err);
+    }
+  });
   return router;
 }

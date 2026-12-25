@@ -98,7 +98,7 @@ describe('Property 40: Push subscription upsert', () => {
     );
   }, 60000);
 
-  it('rejects invalid subscriptions (400), guests (401), admins (403) and stores nothing', async () => {
+  it('rejects invalid subscriptions (400) and guests (401) and stores nothing', async () => {
     const badEndpoint = fc.oneof(
       fc.integer({ min: 0, max: 9 }).map((n) => `http://push.example.com/${n}`),
       fc.constantFrom('', 'not a url', 'ftp://x.example.com/a', 'push.example.com/abc'),
@@ -124,7 +124,6 @@ describe('Property 40: Push subscription upsert', () => {
         expect(r400.status).toBe(400);
         const body = { endpoint: good.endpoint, keys: good.keys };
         expect((await post(null, body)).status).toBe(401);
-        expect((await post(tok('admin1'), body)).status).toBe(403);
         expect(await store.list()).toHaveLength(0);
       }),
       { numRuns: 40 },

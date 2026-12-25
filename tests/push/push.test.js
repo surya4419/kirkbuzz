@@ -212,11 +212,11 @@ describe('POST /api/push/subscribe', () => {
   }
   const body = (endpoint = 'https://push.example/abc', auth = 'a1') => ({ endpoint, keys: { p256dh: 'p1', auth } });
 
-  it('PUSH-9 guest gets 401 and admin gets 403; nothing is stored (Req 17.5)', async () => {
+  it('PUSH-9 a guest gets 401 and stores nothing; an admin (fan rights) may subscribe', async () => {
     const { post, store } = setup();
     expect((await post(null, body())).status).toBe(401);
-    expect((await post(tokenFor('admin1'), body())).status).toBe(403);
     expect(store.upsert).not.toHaveBeenCalled();
+    expect((await post(tokenFor('admin1'), body('https://push.example/adm'))).status).toBe(201);
   });
 
   it('PUSH-10 fan subscribe returns 201, stores within 2 s, and upserts by endpoint (Req 17.5)', async () => {
@@ -244,5 +244,21 @@ describe('POST /api/push/subscribe', () => {
     const res = await post(tokenFor('fan1'), body('http://push.example/abc'));
     expect(res.status).toBe(400);
     expect(store.upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe('wicket notification text', () => {
+  it('names the batter, the dismissal and the score from the stored ball', async () => {
+    const { wicketPayload } = await import('../../server/src/services/push.js');
+    const p = wicketPayload({
+      matchId: 'demo', batter: 'R. Varma', bowler: 'K. Das', wicket: true,
+      dismissal: { type: 'caught', player: 'R. Varma' },
+      score: { runs: 58, wickets: 3, overs: '6.2' }, commentary: 'Varma holes out to deep midwicket.',
+    });
+    expect(p.title).toBe('Wicket! R. Varma c K. Das');
+    expect(p.body).toBe('58/3 (6.2 ov) · Varma holes out to deep midwicket.');
+    expect(p.tag).toBe('wicket-demo');
+    const runOut = wicketPayload({ matchId: 'demo', bowler: 'K. Das', dismissal: { type: 'runout', player: 'S. Iyer' }, score: { runs: 9, wickets: 1, overs: '1.4' } });
+    expect(runOut.title).toBe('Wicket! S. Iyer run out');
   });
 });
