@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { planBackfill, backfillLine } from '../../server/src/ai/backfill.js';
+import { contractSource } from '../../server/src/sim/record.js';
 import { loadLibrary } from '../../server/src/ai/commentary.js';
 import { validateLine } from '../../server/src/ai/validator.js';
 import { defaultPlayerNames } from '../../server/src/index.js';
@@ -25,7 +26,8 @@ describe('I1-backfill', () => {
       expect(filter.$or).toEqual([{ commentary: '' }, { commentary: { $exists: false } }]);
       expect(Object.keys(update.$set).sort()).toEqual(['commentary', 'commentaryOrigin', 'commentarySource']);
       expect(['library', 'template']).toContain(update.$set.commentaryOrigin);
-      expect(update.$set.commentarySource).toBe('template'); // library and template lines are both hand-written
+      // Library lines are AI-written (library.meta.json); template lines are not.
+      expect(update.$set.commentarySource).toBe(contractSource(update.$set.commentaryOrigin));
       expect(validateLine(update.$set.commentary, { squadNames }).ok).toBe(true);
     }
   });

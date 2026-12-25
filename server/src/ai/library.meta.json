@@ -1,0 +1,10 @@
+{
+  "origin": "ai",
+  "provider": "gemini",
+  "model": "gemini-3.1-flash-lite",
+  "generatedAt": "2026-12-25T17:55:00.214Z",
+  "keys": 1759,
+  "totalKeys": 1760,
+  "lines": 5213,
+  "requests": 58
+}

@@ -22,6 +22,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { engineView } from '../../server/src/ai/backfill.js';
+import { LIBRARY_IS_AI } from '../../server/src/sim/record.js';
 import { createSimulator } from '../../server/src/sim/simulator.js';
 import { createCommentaryFor, defaultPlayerNames } from '../../server/src/index.js';
 import { libraryKey, loadLibrary } from '../../server/src/ai/commentary.js';
@@ -76,7 +77,7 @@ describe('Commentary pipeline (Phase 7a)', () => {
     const key = libraryKey(engineView(ball));
     expect(Array.isArray(library[key])).toBe(true);
     expect(ball.commentaryOrigin).toBe('library');
-    expect(ball.commentarySource).toBe('template'); // the phrase library is hand-written
+    expect(ball.commentarySource).toBe(LIBRARY_IS_AI ? 'ai' : 'template'); // the library is written by a model
     expect(library[key]).toContain(ball.commentary);
   });
 
@@ -119,14 +120,14 @@ describe('Commentary pipeline (Phase 7a)', () => {
     const tpl = makeSim({ commentaryFor: createCommentaryFor({ library: {}, rng: seededRng(4) }) });
     await tpl.sim.simulate('demo', 'wicket');
 
-    // The default line is hand-written either way; only a model-written line is 'ai'
-    // (the Groq detail arrives separately as aiCommentary).
+    // Library lines are model-written (library.meta.json); slot templates are not.
+    const contract = { library: LIBRARY_IS_AI ? 'ai' : 'template', template: 'template' };
     const stored = { library: lib.store.balls[0], template: tpl.store.balls[0] };
     for (const [origin, ball] of Object.entries(stored)) {
       expect(ball.commentaryOrigin).toBe(origin);
-      expect(ball.commentarySource).toBe('template');
+      expect(ball.commentarySource).toBe(contract[origin]);
       const msg = buildBallMessage(ball);
-      expect(msg.commentarySource).toBe('template');
+      expect(msg.commentarySource).toBe(contract[origin]);
       expect(msg.commentary).toBe(ball.commentary);
       expect(msg.aiCommentary).toBeNull();
     }

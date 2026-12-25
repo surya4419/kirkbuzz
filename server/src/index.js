@@ -350,7 +350,7 @@ export async function startRuntime({
       getConfig: () => config,
       log: (line) => (log.warn ?? log.log)?.call(log, line),
       budget: createBudget({
-        cap: Number(config.GROQ_DAILY_CAP ?? 900),
+        cap: Number(config.GROQ_DAILY_CAP ?? 95),
         store: { get: (d) => usage.get(`groq:${d}`), inc: (d) => usage.inc(`groq:${d}`) },
         onError: (err) => log.error?.('[ai-budget]', err?.message ?? err),
       }),
@@ -483,7 +483,7 @@ export async function startRuntime({
         label: 'groq-moderation',
         log: (line) => (log.warn ?? log.log)?.call(log, line),
         budget: createBudget({
-          cap: Number(config.MODERATION_DAILY_CAP ?? 1000),
+          cap: Number(config.MODERATION_DAILY_CAP ?? 95),
           store: { get: (d) => usage.get(`groq-mod:${d}`), inc: (d) => usage.inc(`groq-mod:${d}`) },
           onError: (err) => log.error?.('[ai-budget]', err?.message ?? err),
         }),

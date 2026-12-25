@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "vite build --config web/vite.config.js",
-    "build:library": "node scripts/build-library.mjs",
+    "build:library": "node --env-file=.env scripts/generate-library-ai.mjs",
     "backfill:commentary": "node --env-file=.env scripts/backfill-commentary.mjs",
     "scan:secrets": "node scripts/scan-secrets.mjs",
     "check:library": "node scripts/check-library.mjs",

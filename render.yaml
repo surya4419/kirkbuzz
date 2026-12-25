@@ -18,13 +18,13 @@ services:
       - key: GROQ_MODEL
         value: openai/gpt-oss-120b
       - key: GROQ_DAILY_CAP
-        value: "900"
+        value: "95"
       - key: DETAIL_BATCH
         value: "20"
       - key: GROQ_MODERATION_MODEL
         value: openai/gpt-oss-20b
       - key: MODERATION_DAILY_CAP
-        value: "1000"
+        value: "95"
       - key: BALL_INTERVAL_MS
         value: "2500"
       # G1: two hub instances in this one service, synced through Redis (REDIS_URL below).

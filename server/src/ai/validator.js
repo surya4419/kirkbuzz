@@ -51,3 +51,18 @@ export function validateLine(line, { squadNames = [], maxLen = 120 } = {}) {
   }
   return { ok: true };
 }
+
+/**
+ * A default-library line for one key (batter, bowler, outcome kind). Stricter than
+ * validateLine: only that key's two names may appear, and a number word is allowed only when
+ * it states the outcome itself ("two" on a two, "four" on a four, "six" on a six). Used to
+ * build and check server/src/ai/library.json.
+ */
+export function validLibraryLine(line, { kind, batter, bowler, maxLen = 120 } = {}) {
+  if (typeof line !== 'string') return false;
+  const own = { single: /\bone\b/gi, two: /\btwo\b/gi, three: /\bthree\b/gi, four: /\bfours?\b/gi, six: /\bsix(es)?\b/gi }[kind];
+  const checked = own ? line.replace(own, 'runs') : line;
+  if (/free hit/i.test(line)) return false; // not part of this simulation
+  if (kind !== 'wide' && /\bwide\b/i.test(line)) return false; // would read as an extra that did not happen
+  return validateLine(checked, { squadNames: [batter, bowler].filter(Boolean), maxLen }).ok;
+}

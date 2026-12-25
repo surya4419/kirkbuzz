@@ -55,11 +55,11 @@ export const envSchema = z.object({
   // Optional detailed commentary via Groq (off without a key).
   GROQ_API_KEY: optional(z.string()),
   GROQ_MODEL: optional(z.string()),
-  GROQ_DAILY_CAP: intString(0, Number.MAX_SAFE_INTEGER).default('900'),
+  GROQ_DAILY_CAP: intString(0, Number.MAX_SAFE_INTEGER).default('95'),
   DETAIL_BATCH: intString(1, 60).default('20'),
   // Chat moderation via Groq when GROQ_API_KEY is set (Gemini otherwise).
   GROQ_MODERATION_MODEL: optional(z.string()),
-  MODERATION_DAILY_CAP: intString(0, Number.MAX_SAFE_INTEGER).default('1000'),
+  MODERATION_DAILY_CAP: intString(0, Number.MAX_SAFE_INTEGER).default('95'),
   VAPID_PUBLIC_KEY: optional(z.string()),
   VAPID_PRIVATE_KEY: optional(z.string()),
   VAPID_SUBJECT: optional(z.string()),

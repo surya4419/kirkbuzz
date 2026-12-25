@@ -3,7 +3,9 @@
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
 import { selectLine, loadLibrary, libraryKey } from '../../server/src/ai/commentary.js';
-import { validateLine } from '../../server/src/ai/validator.js';
+import { validateLine, validLibraryLine } from '../../server/src/ai/validator.js';
+import { kindOf } from '../../server/src/ai/templates.js';
+import { LIBRARY_IS_AI } from '../../server/src/sim/record.js';
 import { createCommentaryFor, defaultPlayerNames } from '../../server/src/index.js';
 import { buildBallMessage } from '../../server/src/ws/messages.js';
 
@@ -60,7 +62,12 @@ describe('Property 29: Default commentary fallback and source labelling', () => 
         } else {
           expect(r.source).toBe('template');
         }
-        expect(validateLine(r.text, { squadNames })).toEqual({ ok: true });
+        if (r.source === 'library') {
+          // Library lines are checked per key: only that ball's two names, the outcome's own number word.
+          expect(validLibraryLine(r.text, { kind: kindOf(b), batter: names.get(b.batter), bowler: names.get(b.bowler) })).toBe(true);
+        } else {
+          expect(validateLine(r.text, { squadNames })).toEqual({ ok: true });
+        }
       }),
       { numRuns: 200 },
     );
@@ -78,14 +85,14 @@ describe('Property 29: Default commentary fallback and source labelling', () => 
     );
   });
 
-  it('Property 29: createCommentaryFor lines are labelled "template" on the wire (they are hand-written)', async () => {
+  it('Property 29: library lines are labelled "ai" on the wire (model-written), template lines "template"', async () => {
     await fc.assert(
       fc.property(arbBall, fc.integer({ min: 1, max: 12 }), fc.integer(), (ball, seq, seed) => {
         const cf = createCommentaryFor({ library, names, rng: seedRng(seed) });
         const first = cf(ball, seq);
         expect(['library', 'template']).toContain(first.source);
         const msg = buildBallMessage({ ...ball, seq, commentary: first.text, commentarySource: first.source });
-        expect(msg.commentarySource).toBe('template');
+        expect(msg.commentarySource).toBe(first.source === 'library' && LIBRARY_IS_AI ? 'ai' : 'template');
         expect(msg.commentary).toBe(first.text);
       }),
       { numRuns: 200 },

@@ -63,12 +63,16 @@ const T = {
     '{w} sprays it way outside the off stump, wide called.',
   ],
   noball: [
-    'No ball! {w} oversteps and it is a free hit chance for {b}.',
+    'No ball! {w} oversteps and has to bowl that again to {b}.',
     '{w} has overstepped the line, no ball called.',
   ],
   bye: [
     'Byes! It beats {b} and the keeper, and they scamper through.',
     '{w} sneaks it past everyone and they pinch some byes.',
+  ],
+  legbye: [
+    'Off the pad of {b} and they scamper through for leg byes.',
+    '{w} finds the pad and the batters steal leg byes.',
   ],
 };
 
@@ -77,6 +81,7 @@ export function kindOf(ball) {
   if (ball.extraType === 'wide') return 'wide';
   if (ball.extraType === 'noball') return 'noball';
   if (ball.extraType === 'bye') return 'bye';
+  if (ball.extraType === 'legbye') return 'legbye';
   const r = ball.runs ?? 0;
   if (r === 0) return 'dot';
   if (r === 1) return 'single';

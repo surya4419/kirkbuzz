@@ -12,10 +12,25 @@
  *     the default comes from the phrase library (hand-written pools) or a slot template,
  *     and commentaryOrigin records which. The model-written detail is aiCommentary.
  */
+import { createRequire } from 'node:module';
+
 export const COMMENTARY_SOURCES = Object.freeze(['ai', 'template']);
 
-/** Map an internal commentary origin to the contract value: only model-written lines are 'ai'. */
-export const contractSource = (origin) => (origin === 'gemini' || origin === 'groq' || origin === 'ai' ? 'ai' : 'template');
+/** True when server/src/ai/library.json was written by a model (scripts/generate-library-ai.mjs). */
+export const LIBRARY_IS_AI = (() => {
+  try {
+    return createRequire(import.meta.url)('../ai/library.meta.json')?.origin === 'ai';
+  } catch {
+    return false;
+  }
+})();
+
+/**
+ * Map an internal commentary origin to the contract value: 'ai' for model-written text
+ * (a fresh Gemini/Groq line, or the AI-generated library), 'template' for slot templates.
+ */
+export const contractSource = (origin, libraryIsAi = LIBRARY_IS_AI) =>
+  origin === 'gemini' || origin === 'groq' || origin === 'ai' || (origin === 'library' && libraryIsAi) ? 'ai' : 'template';
 
 export function toBallRecord({ matchId, seq, cycle, ball, names, commentary = null, timestamp }) {
   const nameOf = (id) => (id == null ? null : (names?.get?.(id) ?? String(id)));
