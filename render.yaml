@@ -21,6 +21,10 @@ services:
         value: "900"
       - key: DETAIL_BATCH
         value: "20"
+      - key: GROQ_MODERATION_MODEL
+        value: openai/gpt-oss-20b
+      - key: MODERATION_DAILY_CAP
+        value: "1000"
       - key: BALL_INTERVAL_MS
         value: "2500"
       # Secrets are set in the Render dashboard (sync: false), never committed.

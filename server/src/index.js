@@ -388,10 +388,32 @@ export async function startRuntime({
   if (leaderboardService) api.use(leaderboardRouter({ leaderboard: leaderboardService }));
 
   if (adapters.chats && adapters.users) {
+    // Chat moderation model: Groq (about 0.3-0.5 s) when a key is set, else Gemini. Its own
+    // model and daily counter, so it never competes with commentary or Ask for quota.
+    const groqMod =
+      adapters.groqModeration ??
+      createGroqClient({
+        getConfig: () => config,
+        model: config.GROQ_MODERATION_MODEL || 'openai/gpt-oss-20b',
+        options: { temperature: 0, maxTokens: 300, jsonMode: false, reasoningEffort: 'low' },
+        label: 'groq-moderation',
+        log: (line) => (log.warn ?? log.log)?.call(log, line),
+        budget: createBudget({
+          cap: Number(config.MODERATION_DAILY_CAP ?? 1000),
+          store: { get: (d) => usage.get(`groq-mod:${d}`), inc: (d) => usage.inc(`groq-mod:${d}`) },
+          onError: (err) => log.error?.('[ai-budget]', err?.message ?? err),
+        }),
+      });
+    const moderator = groqMod.enabled()
+      ? {
+          generate: ({ prompt, timeoutMs }) =>
+            groqMod.generate({ system: 'You are a strict but fair chat moderator for a cricket fan site.', prompt, timeoutMs }),
+        }
+      : gemini;
     const chat = createChatService({
       chats: adapters.chats,
       users: adapters.users,
-      gemini,
+      gemini: moderator,
       broadcastMessage: emitMessage,
     });
     api.use(chatRouter({ chat, users: adapters.users, secret: () => config.JWT_SECRET, isKnownMatch }));

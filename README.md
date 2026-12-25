@@ -81,6 +81,8 @@ Optional:
 | `GROQ_MODEL` | Groq model name (default `openai/gpt-oss-120b`) |
 | `GROQ_DAILY_CAP` | Maximum Groq calls per UTC day (default 900) |
 | `DETAIL_BATCH` | Balls per Groq detailed-commentary request (default 20) |
+| `GROQ_MODERATION_MODEL` | Groq model for chat moderation (default `openai/gpt-oss-20b`). Without a Groq key, Gemini moderates |
+| `MODERATION_DAILY_CAP` | Maximum moderation calls per UTC day (default 1000); after that the local filter decides alone |
 | `BALL_INTERVAL_MS` | Milliseconds between simulated balls. Integer 500 to 3000, default 2500. Anything else uses the default and logs a warning |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web push keys from `generate-vapid` |
 | `VAPID_SUBJECT` | Contact for push services, a `mailto:` address |

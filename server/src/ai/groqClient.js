@@ -9,16 +9,18 @@ export const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-120b';
 export const GROQ_TIMEOUT_MS = 20_000;
 
 /** POST one chat completion; resolves the reply text or throws { status }. */
-export async function groqTransport({ system, prompt, model, apiKey, signal }) {
+export async function groqTransport({ system, prompt, model, apiKey, signal, options = {} }) {
+  const { temperature = 0.8, maxTokens = 2000, jsonMode = true, reasoningEffort } = options;
   const res = await fetch(GROQ_URL, {
     method: 'POST',
     signal,
     headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
       model,
-      temperature: 0.8,
-      max_tokens: 2000,
-      response_format: { type: 'json_object' },
+      temperature,
+      max_tokens: maxTokens,
+      ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
+      ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
       messages: [
         { role: 'system', content: system },
         { role: 'user', content: prompt },
@@ -47,6 +49,9 @@ export function createGroqClient({
   log = (line) => console.warn(line),
   now = () => Date.now(),
   timeoutMs = GROQ_TIMEOUT_MS,
+  model: fixedModel = null, // overrides GROQ_MODEL (e.g. a separate moderation model)
+  options = {}, // transport options: temperature, maxTokens, jsonMode, reasoningEffort
+  label = 'groq',
 } = {}) {
   let pausedUntil = 0;
   let lastLog = 0;
@@ -61,22 +66,23 @@ export function createGroqClient({
   };
   const enabled = () => Boolean((getConfig() ?? {}).GROQ_API_KEY);
 
-  async function generate({ system, prompt }) {
+  async function generate({ system, prompt, timeoutMs: callTimeoutMs } = {}) {
     const cfg = getConfig() ?? {};
     if (!cfg.GROQ_API_KEY) return { ok: false, reason: 'NO_KEY' };
     if (now() < pausedUntil) return { ok: false, reason: 'PAUSED' };
     if (budget && !(await budget.tryReserve())) return { ok: false, reason: 'BUDGET' };
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), callTimeoutMs ?? timeoutMs);
     try {
-      const text = await transport({ system, prompt, model: cfg.GROQ_MODEL || DEFAULT_GROQ_MODEL, apiKey: cfg.GROQ_API_KEY, signal: controller.signal });
+      const model = fixedModel || cfg.GROQ_MODEL || DEFAULT_GROQ_MODEL;
+      const text = await transport({ system, prompt, model, apiKey: cfg.GROQ_API_KEY, signal: controller.signal, options });
       await budget?.record();
       return { ok: true, text };
     } catch (err) {
       await budget?.record(); // a failed call still used quota
       if (err?.status === 429) pausedUntil = now() + (err.retryAfterSec ?? 60) * 1000;
       const reason = controller.signal.aborted ? 'TIMEOUT' : err?.status ? `HTTP_${err.status}` : 'ERROR';
-      warn(`[groq] call failed: reason=${reason}${err?.status === 401 ? ' (check GROQ_API_KEY)' : ''}${err?.status === 404 ? ' (check GROQ_MODEL)' : ''}`);
+      warn(`[${label}] call failed: reason=${reason}${err?.status === 401 ? ' (check GROQ_API_KEY)' : ''}${err?.status === 404 ? ' (check GROQ_MODEL)' : ''}`);
       return { ok: false, reason };
     } finally {
       clearTimeout(timer);
