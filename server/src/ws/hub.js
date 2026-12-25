@@ -250,6 +250,9 @@ export function createHub({
 
   function attach(httpServer) {
     wss = new WebSocketServer({ noServer: true });
+    // Which hub instance accepted the socket (G1 diagnostics; same value as the HTTP X-Instance header).
+    const instance = `w${process.env.WORKER_INDEX ?? 0}-${process.pid}`;
+    wss.on('headers', (headers) => headers.push(`X-Instance: ${instance}`));
     httpServer.on('upgrade', handleUpgrade);
     startPing();
     return wss;
