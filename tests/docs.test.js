@@ -69,13 +69,15 @@ describe('README documentation', () => {
     expect(s).toMatch(/UTC/);
   });
 
-  it('DOC-5: multi-instance follow-up is documented', () => {
+  it('DOC-5: the multi-instance section covers pub/sub, the lock, forwarding and shared limits', () => {
     const s = section(/more than one instance/i);
     expect(s).not.toBe('');
-    expect(s).toMatch(/Follow-up, not built/i);
+    expect(s).toMatch(/REDIS_URL/);
+    expect(s).toMatch(/lock/i);
     expect(s).toMatch(/match queue/i);
-    expect(s).toMatch(/simulate/i);
+    expect(s).toMatch(/forwarded/i);
     expect(s).toMatch(/prediction/i);
+    expect(s).toMatch(/rate limits?/i);
   });
 
   it('DOC-6: README contains no secret values', () => {
