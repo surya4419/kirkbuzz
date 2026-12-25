@@ -42,13 +42,13 @@ return {1, 0}
  * @param {number} o.windowMs
  * @param {{ check, peek, record }} o.fallback  in-memory limiter used when Redis fails
  */
-export function createRedisLimiter({ getClient, prefix, limit, windowMs, fallback, onError = () => {} }) {
+export function createRedisLimiter({ getClient, namespace = 'krikbuzz', prefix, limit, windowMs, fallback, onError = () => {} }) {
   async function run(mode, key) {
     const client = getClient?.();
     if (!client) return null;
     try {
       const [ok, waitMs] = await client.eval(SCRIPT, {
-        keys: [`krikbuzz:rl:${prefix}:${key}`],
+        keys: [`${namespace}:rl:${prefix}:${key}`],
         arguments: [String(windowMs), String(limit), mode, `${Date.now()}-${randomUUID()}`],
       });
       return Number(ok) === 1

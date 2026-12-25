@@ -221,7 +221,16 @@ export async function startRuntime({
     bridge = createBridge({ ...bridgeCallbacks, log });
   } else if (env.REDIS_URL && env.REDIS_URL.trim()) {
     const { createRedisBridge } = await import('./ws/redisBridge.js');
-    bridge = createRedisBridge({ url: env.REDIS_URL.trim(), log, ...bridgeCallbacks });
+    // Namespace = the MongoDB database name, so live (krikbuzz) and local dev (krikbuzz-dev)
+    // sharing one Redis never see each other's balls, chat, lock or limits.
+    let namespace = 'default';
+    try {
+      namespace = new URL(config.MONGODB_URI).pathname.replace(/^\//, '') || 'default';
+    } catch {
+      /* keep default */
+    }
+    bridge = createRedisBridge({ url: env.REDIS_URL.trim(), namespace, log, ...bridgeCallbacks });
+    log.log?.(`[redis] namespace krikbuzz:${namespace}`);
   }
 
   const emitBall = (matchId, record) => {
@@ -270,6 +279,7 @@ export async function startRuntime({
     if (!bridge) return local;
     return createRedisLimiter({
       getClient: () => bridge.client(),
+      namespace: bridge.namespace,
       prefix,
       limit,
       windowMs,

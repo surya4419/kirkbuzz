@@ -42,6 +42,9 @@ export function createRedisBridge({
   url,
   createClient = createNodeRedisClient,
   instanceId = randomUUID(),
+  // Separates deployments that share one Redis (e.g. live and local dev): every channel
+  // and key becomes krikbuzz:<namespace>:... Empty keeps the plain krikbuzz:... names.
+  namespace = '',
   log = console,
   timers = { setTimeout, clearTimeout },
   now = () => Date.now(),
@@ -52,10 +55,14 @@ export function createRedisBridge({
   pollMs = LOCK_POLL_MS,
   retryMs = RETRY_MS,
 } = {}) {
+  const ns = namespace ? `krikbuzz:${namespace}` : 'krikbuzz';
+  const names = namespace
+    ? { events: `${ns}:events`, rpc: `${ns}:rpc`, viewers: `${ns}:viewers`, lock: `${ns}:sim-lock` }
+    : { events: EVENTS_CHANNEL, rpc: RPC_CHANNEL, viewers: VIEWERS_KEY, lock: LOCK_KEY };
   const handlers = new Set();
   const rpcHandlers = new Map(); // method -> async (params) => result
   const pendingCalls = new Map(); // id -> { resolve, reject, timer }
-  const replyChannel = `${RPC_CHANNEL}:reply:${instanceId}`;
+  const replyChannel = `${names.rpc}:reply:${instanceId}`;
   let pub = null;
   let sub = null;
   let stopped = true;
@@ -87,7 +94,7 @@ export function createRedisBridge({
 
   async function subscribeOnce() {
     if (subscribed || !sub) return;
-    await sub.subscribe(EVENTS_CHANNEL, (raw) => {
+    await sub.subscribe(names.events, (raw) => {
       let env;
       try {
         env = JSON.parse(raw);
@@ -103,7 +110,7 @@ export function createRedisBridge({
       }
     });
     // Requests are answered only by the simulator lock holder; replies go to the caller's channel.
-    await sub.subscribe(RPC_CHANNEL, (raw) => {
+    await sub.subscribe(names.rpc, (raw) => {
       let req;
       try {
         req = JSON.parse(raw);
@@ -140,7 +147,7 @@ export function createRedisBridge({
       // Carry the API error shape across (code, status, message) so the caller answers the same way.
       reply = { id: req.id, ok: false, error: { code: err?.code, status: err?.status, message: err?.message } };
     }
-    await pub.publish(`${RPC_CHANNEL}:reply:${req.from}`, JSON.stringify(reply));
+    await pub.publish(`${names.rpc}:reply:${req.from}`, JSON.stringify(reply));
   }
 
   /** Register a method the lock holder answers for the other instances. */
@@ -164,7 +171,7 @@ export function createRedisBridge({
         reject(Object.assign(new Error('Match service did not answer, try again'), { code: 'UNAVAILABLE', status: 503 }));
       }, timeoutMs);
       pendingCalls.set(id, { resolve, reject, timer });
-      pub.publish(RPC_CHANNEL, JSON.stringify({ id, from: instanceId, method, params })).catch((err) => {
+      pub.publish(names.rpc, JSON.stringify({ id, from: instanceId, method, params })).catch((err) => {
         pendingCalls.delete(id);
         timers.clearTimeout(timer);
         reject(Object.assign(err, { code: 'UNAVAILABLE', status: 503 }));
@@ -176,8 +183,8 @@ export function createRedisBridge({
   async function reportViewers(visible) {
     if (!isReady(pub) || pubDown) return false;
     try {
-      await pub.hSet(VIEWERS_KEY, instanceId, `${visible}:${now()}`);
-      await pub.pExpire(VIEWERS_KEY, VIEWER_TTL_MS * 3);
+      await pub.hSet(names.viewers, instanceId, `${visible}:${now()}`);
+      await pub.pExpire(names.viewers, VIEWER_TTL_MS * 3);
       return true;
     } catch {
       return false;
@@ -188,7 +195,7 @@ export function createRedisBridge({
   async function totalViewers() {
     if (!isReady(pub) || pubDown) return null;
     try {
-      const all = await pub.hGetAll(VIEWERS_KEY);
+      const all = await pub.hGetAll(names.viewers);
       let total = 0;
       for (const v of Object.values(all ?? {})) {
         const [n, at] = String(v).split(':').map(Number);
@@ -229,7 +236,7 @@ export function createRedisBridge({
   async function publish(matchId, message, kind = 'msg') {
     if (!isReady(pub) || pubDown) return false;
     try {
-      await pub.publish(EVENTS_CHANNEL, JSON.stringify({ from: instanceId, kind, matchId, message }));
+      await pub.publish(names.events, JSON.stringify({ from: instanceId, kind, matchId, message }));
       return true;
     } catch (err) {
       if (!pubDown) log.error?.('[redis] publish failed, serving local clients only:', err?.message ?? err);
@@ -246,7 +253,7 @@ export function createRedisBridge({
   async function acquire() {
     if (!isReady(pub)) return false;
     try {
-      const ok = await pub.set(LOCK_KEY, instanceId, { NX: true, PX: lockTtlMs });
+      const ok = await pub.set(names.lock, instanceId, { NX: true, PX: lockTtlMs });
       if (ok) {
         holder = true;
         lastRenewAt = now();
@@ -260,7 +267,7 @@ export function createRedisBridge({
 
   /** Extend the lock only if we still hold it. true = renewed, false = lost, throws on Redis error. */
   async function renew() {
-    const res = await pub.eval(RENEW_SCRIPT, { keys: [LOCK_KEY], arguments: [instanceId, String(lockTtlMs)] });
+    const res = await pub.eval(RENEW_SCRIPT, { keys: [names.lock], arguments: [instanceId, String(lockTtlMs)] });
     if (Number(res) === 1) {
       lastRenewAt = now();
       return true;
@@ -273,7 +280,7 @@ export function createRedisBridge({
     holder = false;
     if (!was || !isReady(pub)) return false;
     try {
-      return Number(await pub.eval(RELEASE_SCRIPT, { keys: [LOCK_KEY], arguments: [instanceId] })) === 1;
+      return Number(await pub.eval(RELEASE_SCRIPT, { keys: [names.lock], arguments: [instanceId] })) === 1;
     } catch {
       return false; // expires on its own
     }
@@ -345,6 +352,8 @@ export function createRedisBridge({
 
   return {
     instanceId,
+    /** Key prefix for other shared state (rate limits), e.g. 'krikbuzz:krikbuzz-dev'. */
+    namespace: ns,
     start,
     stop,
     publish,
