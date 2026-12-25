@@ -16,7 +16,9 @@
     "dev:web": "vite --config web/vite.config.js",
     "test": "vitest --run",
     "test:realtime": "node tests/realtime.mjs",
-    "test:e2e": "playwright test tests/e2e"
+    "test:e2e": "playwright test tests/e2e",
+    "test:realtime:live": "node tests/realtime.live.mjs",
+    "test:reconnect:live": "node tests/reconnect.live.mjs"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

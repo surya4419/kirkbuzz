@@ -13,6 +13,7 @@ import { selectLine, loadLibrary } from './ai/commentary.js';
 import { systemRng } from './lib/rng.js';
 import { Chat, Match, Player, Prediction, User } from './models/index.js';
 import { createBallStore } from './models/Ball.js';
+import { cached } from './lib/ttlCache.js';
 import { createHub } from './ws/hub.js';
 import { createRingBuffer, fillRingBuffer } from './ws/ringBuffer.js';
 import { matchesRouter } from './routes/matches.js';
@@ -64,17 +65,21 @@ export function createDataAdapters({
   ChatModel = Chat,
   store = createBallStore(),
 } = {}) {
+  // Hot reads cached briefly: every authenticated request loads its user, and most routes
+  // check the match exists. A role change is picked up within 30 s.
+  const userById = cached(async (id) => {
+    try {
+      return withId(await UserModel.findById(String(id)).lean());
+    } catch {
+      return null; // malformed id
+    }
+  });
+  const matchById = cached(async (id) => withId(await MatchModel.findById(String(id)).lean()), { ttlMs: 60_000 });
   return {
     users: {
       findByEmail: async (email) =>
         withId(await UserModel.findOne({ email: String(email).toLowerCase() }).lean()),
-      findById: async (id) => {
-        try {
-          return withId(await UserModel.findById(String(id)).lean());
-        } catch {
-          return null; // malformed id
-        }
-      },
+      findById: (id) => userById(id),
       create: async (doc) => withId((await UserModel.create(doc)).toObject()),
     },
     predictions: {
@@ -96,7 +101,7 @@ export function createDataAdapters({
     },
     matches: {
       list: async () => (await MatchModel.find({}).sort({ createdAt: 1 }).lean()).map(withId),
-      findById: async (id) => withId(await MatchModel.findById(String(id)).lean()),
+      findById: (id) => matchById(id),
     },
     players: {
       listForMatch: async (match) =>
@@ -121,7 +126,7 @@ export function createDataAdapters({
     /** Keep the match document's live fields current (fire and forget). */
     recordProgress: (matchId, { seq, cycle }) =>
       MatchModel.updateOne({ _id: String(matchId) }, { $max: { lastSeq: seq }, $set: { currentCycle: cycle } }),
-    isKnownMatch: async (id) => Boolean(await MatchModel.exists({ _id: String(id) })),
+    isKnownMatch: async (id) => Boolean(await matchById(id)),
     listMatchIds: async () => (await MatchModel.find({}, { _id: 1 }).lean()).map((m) => String(m._id)),
     store,
   };
@@ -356,7 +361,11 @@ export async function startRuntime({
     return { lastSeq, cycle, cycleStartSeq, innings, predictionWindow, result: resultText(innings) };
   }
   api.use(matchesRouter({ matches, snapshot, summary: summaryService }));
-  api.use(ballsRouter({ matches, balls }));
+  // GET /balls: from the in-memory ring when it covers `since` (no database read), else the store.
+  const ballsFromRing = {
+    listSince: async (id, since) => rings.get(String(id))?.since?.(since) ?? balls.listSince(id, since),
+  };
+  api.use(ballsRouter({ matches, balls: ballsFromRing }));
   if (adapters.users) api.use(authRouter({ users: adapters.users, secret: () => config.JWT_SECRET }));
 
   if (adapters.users) {

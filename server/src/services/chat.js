@@ -95,7 +95,7 @@ export function createChatService({
 
   return {
     /** Caller has already trimmed and length-checked `text`. */
-    async post({ userId, matchId, text }) {
+    async post({ userId, matchId, text, name: knownName }) {
       const rl = lim.check(String(userId));
       if (!rl.allowed) {
         const err = new AppError('RATE_LIMITED', 429, 'Too many messages, slow down');
@@ -107,8 +107,8 @@ export function createChatService({
       if (isBlocked(normalised, blocklist)) throw abuse();
       if ((await geminiVerdict(normalised, text)) === true) throw abuse();
 
-      const user = await users.findById(String(userId));
-      const name = user?.name ?? 'Fan';
+      // The route passes the name it already loaded for auth; otherwise look it up.
+      const name = knownName ?? (await users.findById(String(userId)))?.name ?? 'Fan';
       const stored = await chats.create({
         matchId: String(matchId),
         userId: String(userId),

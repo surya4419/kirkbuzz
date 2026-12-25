@@ -40,6 +40,7 @@ export function chatRouter({ chat, users, secret, isKnownMatch = () => true }) {
       try {
         const message = await chat.post({
           userId: req.user.id,
+          name: req.user.name,
           matchId: req.params.id,
           text: req.valid.body.text,
         });

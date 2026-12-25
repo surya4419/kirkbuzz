@@ -1,7 +1,64 @@
 {
-  "english": ["fuck", "shit", "bitch", "bastard", "asshole", "dickhead", "cunt", "slut", "whore", "motherfucker", "nigger", "faggot", "retard"],
-  "hinglish": ["madarchod", "behenchod", "bhenchod", "chutiya", "gandu", "randi", "harami", "bhosdike", "lund", "gaand", "kutta", "kamina", "saala", "bhosda"],
-  "hindi": ["मादरचोद", "बहनचोद", "चूतिया", "गांडू", "रंडी", "हरामी", "भोसड़ी", "कमीना", "कुत्ता"],
-  "telugu": ["లంజ", "దెంగు", "పోతావు రా", "నీ యమ్మ", "బోస", "ముండ", "పుకు"],
-  "teluguLatin": ["lanja", "dengu", "denga", "puku", "munda", "lanjakoduku", "ni yamma", "boku", "gudda", "dengey"]
+  "english": [
+    "fuck",
+    "shit",
+    "bitch",
+    "bastard",
+    "asshole",
+    "dickhead",
+    "cunt",
+    "slut",
+    "whore",
+    "motherfucker",
+    "nigger",
+    "faggot",
+    "retard"
+  ],
+  "hinglish": [
+    "madarchod",
+    "behenchod",
+    "bhenchod",
+    "chutiya",
+    "gandu",
+    "randi",
+    "harami",
+    "bhosdike",
+    "lund",
+    "gaand",
+    "kutta",
+    "kamina",
+    "saala",
+    "bhosda"
+  ],
+  "hindi": [
+    "मादरचोद",
+    "बहनचोद",
+    "चूतिया",
+    "गांडू",
+    "रंडी",
+    "हरामी",
+    "भोसड़ी",
+    "कमीना",
+    "कुत्ता"
+  ],
+  "telugu": [
+    "లంజ",
+    "దెంగు",
+    "పోతావు రా",
+    "నీ యమ్మ",
+    "బోస",
+    "ముండ",
+    "పుకు"
+  ],
+  "teluguLatin": [
+    "lanja",
+    "denga",
+    "puku",
+    "munda",
+    "lanjakoduku",
+    "ni yamma",
+    "boku",
+    "gudda",
+    "dengey"
+  ]
 }

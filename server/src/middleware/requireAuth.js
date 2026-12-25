@@ -30,7 +30,7 @@ export function createRequireAuth({ secret, findUserById }) {
       const user = await findUserById(id);
       if (!user) return next(unauthorized());
 
-      req.user = { id: String(user.id ?? user._id), email: user.email, role: user.role };
+      req.user = { id: String(user.id ?? user._id), email: user.email, role: user.role, name: user.name };
       return next();
     } catch (err) {
       return next(err);
