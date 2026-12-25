@@ -113,7 +113,7 @@ export function createAskService({
   return {
     /** Caller has authenticated the user and length-checked `question`. */
     async ask({ userId, matchId, question }) {
-      const rl = lim.check(String(userId));
+      const rl = await lim.check(String(userId));
       if (!rl.allowed) {
         const err = new AppError('RATE_LIMITED', 429, 'Too many questions, slow down');
         err.retryAfterSec = rl.retryAfterSec;

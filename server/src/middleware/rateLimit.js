@@ -8,16 +8,16 @@ import { AppError } from '../lib/errors.js';
  * can call limiter.record(key) on failures (login: successes are never counted, Req 6.11).
  */
 export function rateLimit({ limiter, keyFn, mode = 'consume' }) {
-  return (req, res, next) => {
-    let key;
+  // The limiter may be in-memory (sync) or shared through Redis (async); await covers both.
+  return async (req, res, next) => {
     try {
-      key = keyFn(req);
+      const key = keyFn(req);
+      const result = await (mode === 'peek' ? limiter.peek(key) : limiter.check(key));
+      if (result.allowed) return next();
+      res.set('Retry-After', String(result.retryAfterSec));
+      return next(new AppError('RATE_LIMITED', 429, 'Too many requests, try again later'));
     } catch (err) {
       return next(err);
     }
-    const result = mode === 'peek' ? limiter.peek(key) : limiter.check(key);
-    if (result.allowed) return next();
-    res.set('Retry-After', String(result.retryAfterSec));
-    return next(new AppError('RATE_LIMITED', 429, 'Too many requests, try again later'));
   };
 }

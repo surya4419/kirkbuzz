@@ -87,13 +87,14 @@ Optional:
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web push keys from `generate-vapid` |
 | `VAPID_SUBJECT` | Contact for push services, a `mailto:` address |
 | `REDIS_URL` | Turns on the multi-instance mode (see Scaling notes). Unset means single instance, in-process broadcast |
+| `WORKERS` | Hub instances started by `npm start` (default 1). More than 1 needs `REDIS_URL` |
 
 ## Deploy to Render (free web service)
 
 1. Push the repository to GitHub.
 2. In Render, create a Blueprint from the repo. `render.yaml` defines one free web service.
    - Build: `npm ci --include=dev && npm run build`
-   - Start: `npm start` (runs `node server/src/index.js`)
+   - Start: `npm start` (runs `server/src/cluster.js`: `WORKERS` instances when `REDIS_URL` is set, else one)
 3. Set the variables marked `sync: false` in `render.yaml` in the Render dashboard. Use `.env.example` as the list of names. Never commit real values.
 4. Keep the instance awake by pinging `GET /api/health` from an external uptime service every 5 to 10 minutes.
 

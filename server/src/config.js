@@ -64,6 +64,8 @@ export const envSchema = z.object({
   VAPID_PRIVATE_KEY: optional(z.string()),
   VAPID_SUBJECT: optional(z.string()),
   REDIS_URL: optional(z.string()),
+  // Hub instances started by `npm start` (server/src/cluster.js); more than 1 needs REDIS_URL.
+  WORKERS: intString(1, 8).default('1'),
 });
 
 /**

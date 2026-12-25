@@ -132,7 +132,13 @@ export function createSimulator({
    * One delivery: applyBall, persist, ring push, broadcast.
    * State and Seq are committed only after the insert succeeds.
    */
-  async function deliver(matchId, outcomeFn) {
+  /**
+   * Returns the record once it is persisted and broadcast. The afterBall hooks (prediction
+   * scoring, summaries, push, AI detail) start in delivery order but are not part of the
+   * delivery: `awaitHooks` waits for them (admin actions, tests); the timed loop does not,
+   * so slow database work after an over can never delay the next ball (R4: <= 3 s apart).
+   */
+  async function deliver(matchId, outcomeFn, { awaitHooks = true } = {}) {
     const entry = await ensureLoaded(matchId);
     const { state: prepared, cycle } = advance(entry.state, entry.cycle);
     await runHook('beforeBall', { matchId, state: prepared, cycle });
@@ -164,7 +170,8 @@ export function createSimulator({
     } catch (err) {
       onError(err);
     }
-    await runHook('afterBall', { matchId, record, state: res.state, cycle });
+    const hooksDone = runHook('afterBall', { matchId, record, state: res.state, cycle });
+    if (awaitHooks) await hooksDone;
     return record;
   }
 
@@ -263,7 +270,7 @@ export function createSimulator({
     busy = true;
     try {
       await queue.run(DEMO_MATCH_ID, async () => {
-        await deliver(DEMO_MATCH_ID, () => sampleOutcome(rng));
+        await deliver(DEMO_MATCH_ID, () => sampleOutcome(rng), { awaitHooks: false });
       });
     } catch (err) {
       onError(err);

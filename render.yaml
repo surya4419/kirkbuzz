@@ -27,6 +27,10 @@ services:
         value: "1000"
       - key: BALL_INTERVAL_MS
         value: "2500"
+      # G1: two hub instances in this one service, synced through Redis (REDIS_URL below).
+      # Without REDIS_URL the server runs a single instance whatever WORKERS says.
+      - key: WORKERS
+        value: "2"
       # Secrets are set in the Render dashboard (sync: false), never committed.
       - key: MONGODB_URI
         sync: false
@@ -39,6 +43,8 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: GROQ_API_KEY
+        sync: false
+      - key: REDIS_URL
         sync: false
       - key: VAPID_PUBLIC_KEY
         sync: false

@@ -1,10 +1,16 @@
 import { randomUUID } from 'node:crypto';
 
 export const EVENTS_CHANNEL = 'krikbuzz:events';
+export const RPC_CHANNEL = 'krikbuzz:rpc';
+export const VIEWERS_KEY = 'krikbuzz:viewers';
+export const VIEWER_TTL_MS = 20_000; // an instance's viewer report counts for this long
+export const RPC_TIMEOUT_MS = 5_000;
 export const LOCK_KEY = 'krikbuzz:sim-lock';
-export const LOCK_TTL_MS = 30_000;
-export const LOCK_RENEW_MS = 10_000;
-export const LOCK_POLL_MS = 10_000;
+// A crashed holder's lock expires after LOCK_TTL_MS; a standby checks every LOCK_POLL_MS,
+// so the match resumes within about 12 s. A clean shutdown releases it at once.
+export const LOCK_TTL_MS = 10_000;
+export const LOCK_RENEW_MS = 3_000;
+export const LOCK_POLL_MS = 2_000;
 export const RETRY_MS = 5_000;
 
 // Compare-and-extend / compare-and-delete: only the holder's token matches.
@@ -47,6 +53,9 @@ export function createRedisBridge({
   retryMs = RETRY_MS,
 } = {}) {
   const handlers = new Set();
+  const rpcHandlers = new Map(); // method -> async (params) => result
+  const pendingCalls = new Map(); // id -> { resolve, reject, timer }
+  const replyChannel = `${RPC_CHANNEL}:reply:${instanceId}`;
   let pub = null;
   let sub = null;
   let stopped = true;
@@ -93,7 +102,102 @@ export function createRedisBridge({
         }
       }
     });
+    // Requests are answered only by the simulator lock holder; replies go to the caller's channel.
+    await sub.subscribe(RPC_CHANNEL, (raw) => {
+      let req;
+      try {
+        req = JSON.parse(raw);
+      } catch {
+        return;
+      }
+      if (!holder || req.from === instanceId) return;
+      handleRpc(req).catch((err) => log.error?.('[redis] rpc failed:', err?.message ?? err));
+    });
+    await sub.subscribe(replyChannel, (raw) => {
+      let res;
+      try {
+        res = JSON.parse(raw);
+      } catch {
+        return;
+      }
+      const p = pendingCalls.get(res.id);
+      if (!p) return;
+      pendingCalls.delete(res.id);
+      timers.clearTimeout(p.timer);
+      if (res.ok) p.resolve(res.result);
+      else p.reject(Object.assign(new Error(res.error?.message ?? 'Remote call failed'), res.error ?? {}));
+    });
     subscribed = true;
+  }
+
+  async function handleRpc(req) {
+    const fn = rpcHandlers.get(req.method);
+    if (!fn) return;
+    let reply;
+    try {
+      reply = { id: req.id, ok: true, result: await fn(req.params) };
+    } catch (err) {
+      // Carry the API error shape across (code, status, message) so the caller answers the same way.
+      reply = { id: req.id, ok: false, error: { code: err?.code, status: err?.status, message: err?.message } };
+    }
+    await pub.publish(`${RPC_CHANNEL}:reply:${req.from}`, JSON.stringify(reply));
+  }
+
+  /** Register a method the lock holder answers for the other instances. */
+  function handle(method, fn) {
+    rpcHandlers.set(method, fn);
+  }
+
+  /**
+   * Run `method` on the simulator lock holder. On the holder itself it runs locally.
+   * Rejects with { code: 'UNAVAILABLE', status: 503 } when no holder answers in time.
+   */
+  async function call(method, params, timeoutMs = RPC_TIMEOUT_MS) {
+    if (holder && rpcHandlers.has(method)) return rpcHandlers.get(method)(params);
+    if (!isReady(pub) || pubDown || !subscribed) {
+      throw Object.assign(new Error('Match service unavailable, try again'), { code: 'UNAVAILABLE', status: 503 });
+    }
+    const id = randomUUID();
+    return new Promise((resolve, reject) => {
+      const timer = timers.setTimeout(() => {
+        pendingCalls.delete(id);
+        reject(Object.assign(new Error('Match service did not answer, try again'), { code: 'UNAVAILABLE', status: 503 }));
+      }, timeoutMs);
+      pendingCalls.set(id, { resolve, reject, timer });
+      pub.publish(RPC_CHANNEL, JSON.stringify({ id, from: instanceId, method, params })).catch((err) => {
+        pendingCalls.delete(id);
+        timers.clearTimeout(timer);
+        reject(Object.assign(err, { code: 'UNAVAILABLE', status: 503 }));
+      });
+    });
+  }
+
+  /** Record this instance's visible-viewer count (expires after VIEWER_TTL_MS without a refresh). */
+  async function reportViewers(visible) {
+    if (!isReady(pub) || pubDown) return false;
+    try {
+      await pub.hSet(VIEWERS_KEY, instanceId, `${visible}:${now()}`);
+      await pub.pExpire(VIEWERS_KEY, VIEWER_TTL_MS * 3);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Visible viewers on every instance with a fresh report; null when Redis is unavailable. */
+  async function totalViewers() {
+    if (!isReady(pub) || pubDown) return null;
+    try {
+      const all = await pub.hGetAll(VIEWERS_KEY);
+      let total = 0;
+      for (const v of Object.values(all ?? {})) {
+        const [n, at] = String(v).split(':').map(Number);
+        if (now() - at <= VIEWER_TTL_MS) total += n || 0;
+      }
+      return total;
+    } catch {
+      return null;
+    }
   }
 
   /** Connect both clients; on failure retry every retryMs. */
@@ -232,6 +336,11 @@ export function createRedisBridge({
     }
     pub = sub = null;
     subscribed = false;
+    for (const [id, p] of pendingCalls) {
+      timers.clearTimeout(p.timer);
+      p.reject(Object.assign(new Error('Shutting down'), { code: 'UNAVAILABLE', status: 503 }));
+      pendingCalls.delete(id);
+    }
   }
 
   return {
@@ -241,6 +350,12 @@ export function createRedisBridge({
     publish,
     onMessage,
     lock: { acquire, renew, release, isHolder: () => holder },
+    /** Ready command client for shared state (rate limits), or null while Redis is down. */
+    client: () => (isReady(pub) && !pubDown ? pub : null),
+    handle,
+    call,
+    reportViewers,
+    totalViewers,
     lockTick,
   };
 }

@@ -220,5 +220,9 @@ export function createSummaryService({
     },
   };
 
-  return { handleInningsEnd, hooks, latest: (matchId) => latest.get(matchId) ?? null };
+  /** Keep a summary made by another instance (received over Redis), so GET /summary works everywhere. */
+  const remember = (message) => {
+    if (message?.type === 'summary' && message.matchId) latest.set(String(message.matchId), message);
+  };
+  return { handleInningsEnd, hooks, remember, latest: (matchId) => latest.get(matchId) ?? null };
 }

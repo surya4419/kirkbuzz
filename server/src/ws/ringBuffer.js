@@ -20,6 +20,8 @@ export function createRingBuffer(capacity = RING_CAPACITY) {
     },
     size: () => size,
     latestSeq: () => (size === 0 ? null : at(size - 1).seq),
+    /** The newest ball, or null. */
+    latest: () => (size === 0 ? null : at(size - 1)),
     oldestSeq: () => (size === 0 ? null : at(0).seq),
     /** Balls with seq > n, ascending; null when the buffer cannot cover n + 1. */
     since(n) {

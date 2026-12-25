@@ -17,6 +17,7 @@ describe('Redis bridge (fake Redis)', () => {
           if (String(server.get('krikbuzz:sim-lock')).startsWith(tag)) server.del('krikbuzz:sim-lock');
         },
         retryWaitMs: 3000,
+        outageAlwaysVisible: true, // the fake stays down until reconnect, so the outage must be seen
       };
       return backend;
     },

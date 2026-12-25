@@ -52,7 +52,7 @@ export function authRouter({
         res.status(200).json(await auth.login(req.valid.body));
       } catch (err) {
         // Only failed credentials count; successes and server errors do not (Req 6.11).
-        if (err instanceof AppError && err.code === 'UNAUTHORIZED') limiter.record(keyFor(req));
+        if (err instanceof AppError && err.code === 'UNAUTHORIZED') await limiter.record(keyFor(req));
         next(err);
       }
     },

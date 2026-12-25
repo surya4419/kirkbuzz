@@ -17,6 +17,12 @@ export const DEFAULT_WEB_DIST = path.resolve(here, '../../web/dist');
 export function createApp({ webDist = DEFAULT_WEB_DIST, apiRouters = [], ...deps } = {}) {
   const app = express();
   app.disable('x-powered-by');
+  // Which hub instance answered (G1: with WORKERS=2 the value differs between requests).
+  const instance = `w${process.env.WORKER_INDEX ?? 0}-${process.pid}`;
+  app.use((req, res, next) => {
+    res.setHeader('X-Instance', instance);
+    next();
+  });
   app.use(express.json({ limit: '100kb' }));
 
   const api = express.Router();

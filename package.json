@@ -12,13 +12,14 @@
     "backfill:commentary": "node --env-file=.env scripts/backfill-commentary.mjs",
     "scan:secrets": "node scripts/scan-secrets.mjs",
     "check:library": "node scripts/check-library.mjs",
-    "start": "node server/src/index.js",
+    "start": "node server/src/cluster.js",
     "dev:web": "vite --config web/vite.config.js",
     "test": "vitest --run",
     "test:realtime": "node tests/realtime.mjs",
     "test:e2e": "playwright test tests/e2e",
     "test:realtime:live": "node tests/realtime.live.mjs",
-    "test:reconnect:live": "node tests/reconnect.live.mjs"
+    "test:reconnect:live": "node tests/reconnect.live.mjs",
+    "test:two-instances": "node --env-file=.env tests/twoInstances.mjs"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

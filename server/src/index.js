@@ -8,7 +8,14 @@ import { connectDb } from './models/connect.js';
 import { ensureIndexes } from './models/indexes.js';
 import { seedIfEmpty, seedCommentary } from './models/seed.js';
 import { playerNameMap } from './sim/roster.js';
-import { buildScorecard, resultText } from './sim/scorecard.js';
+import { foldInnings, resultText, toInnings } from './sim/scorecard.js';
+import { windowOf } from './services/predictions.js';
+import { AppError } from './lib/errors.js';
+import { createSlidingLimiter } from './lib/limiter.js';
+import { createRedisLimiter } from './lib/redisLimiter.js';
+import { CHAT_LIMIT, CHAT_WINDOW_MS } from './services/chat.js';
+import { ASK_LIMIT, ASK_WINDOW_MS } from './services/ask.js';
+import { LOGIN_FAILURE_LIMIT, LOGIN_FAILURE_WINDOW_MS } from './routes/auth.js';
 import { selectLine, loadLibrary } from './ai/commentary.js';
 import { systemRng } from './lib/rng.js';
 import { Chat, Match, Player, Prediction, User } from './models/index.js';
@@ -236,7 +243,11 @@ export async function startRuntime({
       .catch(() => hub.broadcastMessage(matchId, message));
   };
   bridge?.onMessage(({ kind, matchId, message }) => {
-    if (kind !== 'ball') return hub.broadcastMessage(matchId, message);
+    if (kind !== 'ball') {
+      // Innings summaries are made on the simulator instance; every instance keeps the latest for GET /summary.
+      if (message?.type === 'summary') summaryService?.remember?.(message);
+      return hub.broadcastMessage(matchId, message);
+    }
     // Keep this instance's ring buffer gapless so it can serve replay.
     const ring = ringFor(matchId);
     const latest = ring.latestSeq();
@@ -250,12 +261,49 @@ export async function startRuntime({
     hub.broadcast(matchId, message);
   });
 
+  /** Current cycle from the newest ball this instance holds (works on standby instances too). */
+  const cycleOf = (id) => rings.get(String(id))?.latest?.()?.cycle ?? simulator?.peek(id)?.cycle ?? null;
+
+  // With Redis, rate limits are shared by every instance (falling back to memory if Redis is down).
+  const limiterFor = (prefix, limit, windowMs) => {
+    const local = createSlidingLimiter({ limit, windowMs });
+    if (!bridge) return local;
+    return createRedisLimiter({
+      getClient: () => bridge.client(),
+      prefix,
+      limit,
+      windowMs,
+      fallback: local,
+      onError: (err) => log.warn?.(`[redis] ${prefix} limiter fell back to memory:`, err?.message ?? err),
+    });
+  };
+
+  // "Someone is watching" across all instances: each reports its visible viewers to Redis.
+  let othersWatching = false;
+  let viewerTimer = null;
+  if (bridge) {
+    const refresh = async () => {
+      await bridge.reportViewers(hub.presence.someoneWatching() ? 1 : 0);
+      const total = await bridge.totalViewers();
+      if (total !== null) othersWatching = total > 0;
+    };
+    viewerTimer = setInterval(() => refresh().catch(() => {}), 5000);
+    viewerTimer.unref?.();
+  }
+  const watchers = { someoneWatching: () => hub.presence.someoneWatching() || othersWatching };
+
+  // Predictions and admin actions must run where the simulator runs (the over lock is decided
+  // there). With Redis, a standby instance forwards them to the lock holder.
+  const toAppError = (err) =>
+    err instanceof AppError ? err : new AppError(err?.code ?? 'INTERNAL', Number(err?.status) || 500, err?.message ?? 'Remote call failed');
+  const viaHolder = (method, local) => (params) => (bridge ? bridge.call(method, params).catch((e) => Promise.reject(toAppError(e))) : local(params));
+
   // One Match_Queue shared by the simulator and the Prediction_Service so that
   // locking, settlement and submissions are serialised with every delivery.
   const queue = createMatchQueue();
   const leaderboardService = adapters.leaderboard
     ? createLeaderboardService({
-        source: { ...adapters.leaderboard, isKnownMatch, currentCycle: (id) => simulator?.peek(id)?.cycle ?? null },
+        source: { ...adapters.leaderboard, isKnownMatch, currentCycle: (id) => cycleOf(id) },
         broadcastMessage: emitMessage,
         onError: (err) => log.error('[leaderboard]', err?.message ?? err),
       })
@@ -300,7 +348,7 @@ export async function startRuntime({
   groq.announce?.();
   const detail = createDetailCommentary({
     groq,
-    presence: hub.presence,
+    presence: watchers,
     batchSize: Number(config.DETAIL_BATCH ?? 20),
     saveDetail: (matchId, seq, text) => store.setDetail?.(matchId, seq, text),
     broadcastMessage: emitMessage,
@@ -310,7 +358,7 @@ export async function startRuntime({
   const summaryService = createSummaryService({
     store,
     gemini,
-    presence: hub.presence,
+    presence: watchers,
     names: playerNames,
     broadcastMessage: emitMessage,
     onError: (err) => log.error('[summary]', err?.message ?? err),
@@ -350,14 +398,18 @@ export async function startRuntime({
     const list = fromRing ?? (await store.ballsSince(id, cycleStartSeq - 1, BALLS_PAGE));
     return list.filter((b) => b.cycle === cycle);
   }
+  // Everything here is derived from the balls every instance holds (its ring, fed by the
+  // stream or by Redis), so a standby instance answers exactly like the simulator one.
   async function snapshot(id) {
-    const latest = rings.get(id)?.latestSeq?.() ?? null;
-    const lastSeq = latest ?? (await store.maxSeq(id));
-    const cycle = simulator.peek(id)?.cycle ?? null;
+    const newest = rings.get(id)?.latest?.() ?? null;
+    const lastSeq = newest?.seq ?? (await store.maxSeq(id));
+    const cycle = cycleOf(id);
     const first = cycle == null ? null : await store.firstSeqOfCycle(id, cycle);
     const cycleStartSeq = first ?? lastSeq + 1;
-    const innings = first == null ? [] : buildScorecard(await cycleBalls(id, cycle, cycleStartSeq), names);
-    const predictionWindow = predictionService ? await predictionService.currentWindow(id) : null;
+    const folded = first == null ? [] : foldInnings(await cycleBalls(id, cycle, cycleStartSeq));
+    const innings = folded.map((inn) => toInnings(inn, names));
+    const w = folded.length ? windowOf(folded[folded.length - 1].state, cycle) : { innings: 1, over: 1 };
+    const predictionWindow = w ? { innings: w.innings, over: w.over, open: true } : null;
     return { lastSeq, cycle, cycleStartSeq, innings, predictionWindow, result: resultText(innings) };
   }
   api.use(matchesRouter({ matches, snapshot, summary: summaryService }));
@@ -366,16 +418,38 @@ export async function startRuntime({
     listSince: async (id, since) => rings.get(String(id))?.since?.(since) ?? balls.listSince(id, since),
   };
   api.use(ballsRouter({ matches, balls: ballsFromRing }));
-  if (adapters.users) api.use(authRouter({ users: adapters.users, secret: () => config.JWT_SECRET }));
+  if (adapters.users) {
+    api.use(
+      authRouter({
+        users: adapters.users,
+        secret: () => config.JWT_SECRET,
+        limiter: limiterFor('login', LOGIN_FAILURE_LIMIT, LOGIN_FAILURE_WINDOW_MS),
+      }),
+    );
+  }
+
+  // Routes that must run on the simulator instance (see viaHolder).
+  const simulatorApi = {
+    simulate: (matchId, action) => viaHolder('simulate', (p) => simulator.simulate(p.matchId, p.action))({ matchId, action }),
+  };
+  const predictionApi = predictionService && {
+    submit: viaHolder('predictions.submit', (p) => predictionService.submit(p)),
+    mine: viaHolder('predictions.mine', (p) => predictionService.mine(p)),
+  };
+  bridge?.handle('simulate', (p) => simulator.simulate(p.matchId, p.action));
+  if (predictionService) {
+    bridge?.handle('predictions.submit', (p) => predictionService.submit(p));
+    bridge?.handle('predictions.mine', (p) => predictionService.mine(p));
+  }
 
   if (adapters.users) {
-    api.use(simulateRouter({ simulator, users: adapters.users, secret: () => config.JWT_SECRET }));
+    api.use(simulateRouter({ simulator: simulatorApi, users: adapters.users, secret: () => config.JWT_SECRET }));
   }
 
   if (predictionService) {
     api.use(
       predictionsRouter({
-        predictions: predictionService,
+        predictions: predictionApi,
         users: adapters.users,
         secret: () => config.JWT_SECRET,
         isKnownMatch,
@@ -415,6 +489,7 @@ export async function startRuntime({
       users: adapters.users,
       gemini: moderator,
       broadcastMessage: emitMessage,
+      limiter: limiterFor('chat', CHAT_LIMIT, CHAT_WINDOW_MS),
     });
     api.use(chatRouter({ chat, users: adapters.users, secret: () => config.JWT_SECRET, isKnownMatch }));
   }
@@ -425,6 +500,7 @@ export async function startRuntime({
       players,
       gemini,
       lastSeq: (id) => rings.get(String(id))?.latestSeq?.() ?? null,
+      limiter: limiterFor('ask', ASK_LIMIT, ASK_WINDOW_MS),
     });
     api.use(askRouter({ ask, users: adapters.users, secret: () => config.JWT_SECRET, isKnownMatch }));
   }
@@ -441,6 +517,7 @@ export async function startRuntime({
     hub,
     bridge,
     async stop() {
+      if (viewerTimer) clearInterval(viewerTimer);
       simulator.stop();
       await bridge?.stop();
       leaderboardService?.stop();

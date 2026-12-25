@@ -270,20 +270,28 @@ export function registerRedisScenarios({ prefix, getBackend }) {
       await until(() => ca.seqs.length >= 1 && cb.seqs.length >= 1);
 
       await backend.killConnections();
-      await until(async () => !(await a.bridge.publish('probe-down', { type: 'probe' }, 'msg')), 3000, 10);
+      // A managed Redis (Redis Cloud) may let the client reconnect within tens of ms, so the
+      // outage can be shorter than one probe. The fake keeps Redis down until reconnect.
+      const sawDown = await until(async () => !(await a.bridge.publish('probe-down', { type: 'probe' }, 'msg')), 3000, 10).then(
+        () => true,
+        () => false,
+      );
+      if (backend.outageAlwaysVisible) expect(sawDown).toBe(true);
 
-      // Local clients of the instance still receive balls while Redis is down.
+      // Local clients of the instance keep receiving balls, exactly once, outage or not.
       await a.emit(matchId, rec(matchId, 2));
       await until(() => ca.seqs.length >= 2);
       expect(ca.seqs).toEqual([1, 2]);
 
-      // The bridge reconnects (retry every ~5 s) and resumes publish and subscribe.
+      // The bridge reconnects and resumes publish and subscribe.
       await until(roundTrip, backend.retryWaitMs, 50);
       await a.emit(matchId, rec(matchId, 3));
       await until(() => ca.seqs.length >= 3);
       await sleep(250);
       expect(ca.seqs).toEqual([1, 2, 3]); // exactly once, via Redis again
-      expect(cb.seqs).toEqual([1, 3]); // B missed seq 2 during the outage (recovered by `since` replay in production)
+      // B missed seq 2 if Redis was down when it was sent (recovered by `since` replay in production).
+      if (sawDown) expect(cb.seqs).toEqual([1, 3]);
+      else expect([[1, 3], [1, 2, 3]]).toContainEqual(cb.seqs);
     }, 40_000);
   });
 }

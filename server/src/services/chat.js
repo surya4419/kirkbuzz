@@ -96,7 +96,7 @@ export function createChatService({
   return {
     /** Caller has already trimmed and length-checked `text`. */
     async post({ userId, matchId, text, name: knownName }) {
-      const rl = lim.check(String(userId));
+      const rl = await lim.check(String(userId));
       if (!rl.allowed) {
         const err = new AppError('RATE_LIMITED', 429, 'Too many messages, slow down');
         err.retryAfterSec = rl.retryAfterSec;
