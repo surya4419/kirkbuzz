@@ -29,10 +29,22 @@ export default function Status() {
         const id = pickStatusMatch(d?.matches);
         if (cancelled || !id) return;
         setMatchId(id);
-        const store = createMatchStore();
-        unsub = store.subscribe(() => setLastSeq(store.lastSeq));
-        client = createWsClient({ matchId: id, store, wsBase: wsBase(), onState: setConn });
-        client.start();
+        // Start from the newest Seq, so the socket sends only new balls instead of replaying the
+        // whole kept history (tens of thousands of balls on a long-running server).
+        return api(`/matches/${encodeURIComponent(id)}`, { signal: ctl.signal })
+          .then((m) => (Number.isSafeInteger(m?.lastSeq) ? m.lastSeq : 0))
+          .catch((e) => {
+            if (e?.name === 'AbortError') throw e;
+            return 0; // the socket replays from 0 instead
+          })
+          .then((startSeq) => {
+            if (cancelled) return;
+            const store = createMatchStore({ startSeq });
+            setLastSeq(store.lastSeq);
+            unsub = store.subscribe(() => setLastSeq(store.lastSeq));
+            client = createWsClient({ matchId: id, store, wsBase: wsBase(), onState: setConn });
+            client.start();
+          });
       })
       .catch(() => {});
     return () => {

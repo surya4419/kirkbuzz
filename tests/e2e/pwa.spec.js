@@ -141,7 +141,7 @@ test.describe('PWA', () => {
     await page.goto('/status');
     await expect(page.getByTestId('status-state')).toHaveText('connected', { timeout: T });
     const lastSeqEl = page.getByTestId('status-lastseq');
-    // A fresh page connects with since=0, so the server first replays the whole backlog through the proxy.
+    // The page connects from the match's current lastSeq, so only new balls (and any brief backlog) arrive.
     // Wait until the page shows the newest relayed Seq and the stream has gone quiet (live cadence).
     await expect
       .poll(
