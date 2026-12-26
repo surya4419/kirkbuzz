@@ -85,7 +85,7 @@ A slot template is used only if a key has no library line; it is labelled `templ
 | --- | --- | --- |
 | Push notifications for wickets | Done | Web Push with VAPID keys; "Wicket! R. Varma c K. Das · 58/3 (6.2 ov)"; Profile → "Notify me of wickets"; on iPhone the app must be added to the Home Screen first |
 | PWA that works offline for the scorecard | Done | Installable; service worker caches the app shell and the last 10 scorecards; offline banner with "last updated" time; checked by `tests/e2e/pwa.spec.js` |
-| Voice "Ask the match" | Done | Web Speech API mic button in the Ask tab; hidden where the browser does not support it; the transcript fills the box and the fan presses Ask |
+| Voice "Ask the match" | Done | Web Speech API mic button in the "Ask the match" assistant; hidden where the browser does not support it; the transcript fills the box and the fan presses Ask |
 | Extras | Done | Worm and Manhattan charts, "catch me up" banner after time away, "See the balls" proof under every answer, prediction history, `/status` judge page, light/dark theme |
 
 ---
@@ -206,7 +206,7 @@ curl $H/matches/demo/leaderboard
 2. Sign in with the demo fan account (or sign up).
 3. **Predict** tab: pick a bucket for the open over. Watch it lock when the over starts, and the points arrive after the sixth legal ball.
 4. **Chat** tab: send messages. A sixth message inside 10 s shows "Slow down"; an abusive one shows "That message breaks the chat rules."
-5. **Ask** tab: tap a suggested question or use the mic, then press "See the balls" under the answer.
+5. **Ask the match:** click the round bot button beside the feed (bottom-right on a phone). Type a question, tap a suggested one, or use the mic, then press "See the balls" under the answer. Escape closes it.
 6. Turn off the network for 20 seconds, then turn it on again: the app shows "Reconnecting. You won't miss a ball.", then replays the missed balls and shows a catch-up banner.
 7. **Scorecard** tab: both innings, extras, fall of wickets, worm and Manhattan charts.
 8. **Profile** → "Notify me of wickets" for push alerts. Install the app from the browser menu, go offline and reload: the last scorecard is shown.
@@ -458,15 +458,15 @@ To demonstrate it locally with two separate processes: `npm run test:two-instanc
 
 - **Wicket push notifications.** Profile → "Notify me of wickets" asks for permission, subscribes the browser with the server's VAPID public key and stores the subscription. When a wicket falls, the simulator instance sends "Wicket! R. Varma c K. Das" with "58/3 (6.2 ov) · commentary"; each new wicket replaces the previous alert. Expired subscriptions (404/410) are removed. The same button turns alerts off. iPhone and iPad only allow web push for an app added to the Home Screen; the button says so there. Needs `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (`node scripts/generate-vapid.mjs`).
 - **Offline PWA.** Installable (manifest, icons, service worker). The app shell is cached, and the last 10 viewed scorecards are cached network-first with a timestamp, so going offline and reloading shows the last scorecard with "last updated" and an offline banner. Auth, chat and predictions are never cached.
-- **Voice Ask.** A mic button in the Ask tab uses the Web Speech API; the transcript fills the question box and the fan presses Ask. It is hidden where the API is missing, and permission errors show a readable message.
+- **Voice Ask.** A mic button in the "Ask the match" assistant uses the Web Speech API; the transcript fills the question box and the fan presses Ask. It is hidden where the API is missing, and permission errors show a readable message.
 
 ---
 
 ## Product quality and accessibility
 
-- **Layout.** Mobile-first, from 320 px; the score block stays pinned at the top with batters, bowler figures and the chase equation; the over tape shows this over's balls; tabs: Live, Scorecard, Predict, Chat, Ask.
+- **Layout.** Mobile-first, from 320 px; the score block stays pinned at the top with batters, bowler figures and the chase equation; the over tape shows this over's balls; tabs: Live, Scorecard, Predict, Chat, Summary; "Ask the match" is a floating assistant button beside the feed that opens a panel (type, suggested questions or voice).
 - **States.** Loading (skeleton rows), empty ("No messages yet. Say something about this over."), error with Retry ("Couldn't load the scorecard."), reconnecting ("Reconnecting. You won't miss a ball."), caught up, locked ("Over 8 has started. Predict over 9."), rate limited ("Slow down. Try again in 6 s"), blocked. Each has its own icon and style.
-- **Keyboard.** Every control is a real button, link or form field, so sign in, predict, chat and ask work without a mouse; tabs use arrow keys (roving tabindex, covered by Playwright tests); visible focus; skip link.
+- **Keyboard.** Every control is a real button, link or form field, so sign in, predict, chat and ask work without a mouse; tabs use arrow keys (roving tabindex, covered by Playwright tests); the assistant opens from the keyboard, moves focus to the question box, and Escape closes it and returns focus; visible focus; skip link.
 - **Screen readers.** Landmarks and headings; ball chips carry text (W, 4, 6, Wd, Nb, B, Lb) and labels such as "Over 6.2, four runs", never colour alone; a polite live region announces only wickets, boundaries and over ends, one per second; charts have text summaries and hidden data tables.
 - **Comfort.** Contrast of at least 4.5:1 in both themes (tested), 44 px touch targets, reduced-motion support, the feed does not auto-scroll if you scrolled up ("3 new balls"), and a "Catch me up" banner after time away.
 - **Checks.** axe-core finds no violations on the public screens in light and dark themes, on phone and desktop sizes (`tests/e2e/a11y.spec.js`).
