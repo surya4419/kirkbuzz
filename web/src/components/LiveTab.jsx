@@ -2,7 +2,7 @@ import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { chipAriaLabel, chipKind, chipLabel, chipPosition } from './ballChip.js';
 import StateView from './StateView.jsx';
 import SummaryCard from './SummaryCard.jsx';
-import { catchUpInfo, catchUpText, newBallsCount, newBallsLabel, shouldAutoScroll, showAiLabel } from '../screens/matchCentreHelpers.js';
+import { catchUpInfo, catchUpText, newBallsCount, newBallsLabel, shouldAutoScroll } from '../screens/matchCentreHelpers.js';
 
 /** Most recent balls rendered in the Live tab. The store keeps every ball. */
 export const MAX_RENDERED_BALLS = 200;
@@ -36,12 +36,9 @@ const BallRow = memo(function BallRow({ ball: b, detail }) {
         <p className="text-sm text-ink-muted">
           {chipPosition(b)} · {b.bowler} to {b.batter}
         </p>
-        <p>
-          {b.commentary}
-          {showAiLabel(b) ? (
-            <span className="ml-2 rounded border border-accent px-1 text-xs font-bold text-accent">AI</span>
-          ) : null}
-        </p>
+        {/* The instant line comes from the AI-generated library on almost every ball, so it carries
+            no badge; the badge marks only the fresh AI line written for this ball. */}
+        <p>{b.commentary}</p>
         {detail ? (
           <p data-testid="ai-commentary" className="mt-1 border-l-2 border-accent pl-2 text-sm">
             <span className="mr-2 rounded border border-accent px-1 text-xs font-bold text-accent">AI</span>

@@ -68,5 +68,3 @@ export function isLiveBall(ball, now = Date.now(), maxAgeMs = LIVE_BALL_MAX_AGE_
   return Number.isFinite(t) && now - t <= maxAgeMs;
 }
 
-/** AI-written commentary carries the "AI" label (commentarySource is 'ai' or 'template'). */
-export const showAiLabel = (ball) => ball?.commentarySource === 'ai';
