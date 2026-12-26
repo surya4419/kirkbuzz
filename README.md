@@ -86,6 +86,7 @@ A slot template is used only if a key has no library line; it is labelled `templ
 | Push notifications for wickets | Done | Web Push with VAPID keys; "Wicket! R. Varma c K. Das · 58/3 (6.2 ov)"; Profile → "Notify me of wickets"; on iPhone the app must be added to the Home Screen first |
 | PWA that works offline for the scorecard | Done | Installable; service worker caches the app shell and the last 10 scorecards; offline banner with "last updated" time; checked by `tests/e2e/pwa.spec.js` |
 | Voice "Ask the match" | Done | Web Speech API mic button in the "Ask the match" assistant; hidden where the browser does not support it; the transcript fills the box and the fan presses Ask |
+| Finished and Upcoming matches | Done | The match list has Live, Finished and Upcoming tabs. Live is the simulated demo match. Finished holds 6 fixed matches with result, player of the match, highlights, full scorecards and charts; Upcoming holds 5 fixed fixtures with probable XIs, team profiles, form and head-to-head. Fixed data, played once through the same engine; `tests/properties/staticMatches.test.js` |
 | Extras | Done | Worm and Manhattan charts, "catch me up" banner after time away, "See the balls" proof under every answer, prediction history, `/status` judge page, light/dark theme |
 
 ---
@@ -151,8 +152,8 @@ Run against https://krikbuzz-live-t38c.onrender.com on 25 December 2026, with tw
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Unit, property and API tests (Vitest, fast-check, Supertest) | `npm test` | **457 passed** in 68 files; 4 more real-Redis tests run when `REDIS_URL` is set (all pass) |
-| Browser tests (Playwright + axe) | `npm run test:e2e` | **47 passed** |
+| Unit, property and API tests (Vitest, fast-check, Supertest) | `npm test` | **464 passed** in 70 files; 4 more real-Redis tests run when `REDIS_URL` is set (all pass) |
+| Browser tests (Playwright + axe) | `npm run test:e2e` | **48 passed** |
 | Two instances behind Redis (R7) | `npm run test:two-instances` | **13 / 13 passed** |
 | In-process 50-client fan-out | `npm run test:realtime` | Pass: 50 clients × 60 balls, all on time, consecutive, no duplicates |
 | Secret scan | `npm run scan:secrets` | OK: no secret in any tracked file or commit |
@@ -211,6 +212,7 @@ curl $H/matches/demo/leaderboard
 7. **Scorecard** tab: both innings, extras, fall of wickets, worm and Manhattan charts.
 8. **Profile** → "Notify me of wickets" for push alerts. Install the app from the browser menu, go offline and reload: the last scorecard is shown.
 9. `/status` shows the connection state, the last `seq` and the latency.
+10. On the match list, the **Finished** tab opens past matches (Summary and Scorecard tabs, with charts) and the **Upcoming** tab opens fixtures with probable XIs, team profiles, form and head-to-head. Back returns to the same tab (`/?tab=finished`).
 
 ---
 
@@ -464,7 +466,7 @@ To demonstrate it locally with two separate processes: `npm run test:two-instanc
 
 ## Product quality and accessibility
 
-- **Layout.** Mobile-first, from 320 px; the score block stays pinned at the top with batters, bowler figures and the chase equation; the over tape shows this over's balls; tabs: Live, Scorecard, Predict, Chat, Summary; "Ask the match" is a floating assistant button beside the feed that opens a panel (type, suggested questions or voice).
+- **Layout.** Mobile-first, from 320 px; the match list has Live, Finished and Upcoming tabs; the score block stays pinned at the top with batters, bowler figures and the chase equation; the over tape shows this over's balls; tabs: Live, Scorecard, Predict, Chat, Summary; "Ask the match" is a floating assistant button beside the feed that opens a panel (type, suggested questions or voice).
 - **States.** Loading (skeleton rows), empty ("No messages yet. Say something about this over."), error with Retry ("Couldn't load the scorecard."), reconnecting ("Reconnecting. You won't miss a ball."), caught up, locked ("Over 8 has started. Predict over 9."), rate limited ("Slow down. Try again in 6 s"), blocked. Each has its own icon and style.
 - **Keyboard.** Every control is a real button, link or form field, so sign in, predict, chat and ask work without a mouse; tabs use arrow keys (roving tabindex, covered by Playwright tests); the assistant opens from the keyboard, moves focus to the question box, and Escape closes it and returns focus; visible focus; skip link.
 - **Screen readers.** Landmarks and headings; ball chips carry text (W, 4, 6, Wd, Nb, B, Lb) and labels such as "Over 6.2, four runs", never colour alone; a polite live region announces only wickets, boundaries and over ends, one per second; charts have text summaries and hidden data tables.
@@ -501,6 +503,7 @@ If a required variable is missing, the server logs the missing names, does not l
 | `npm run check:library` | Checks every library line against its own key |
 | `npm run build:library` | Regenerates the AI library (58 Gemini requests in the committed run; resumable; run once and commit) |
 | `node scripts/generate-vapid.mjs` | Prints a new VAPID key pair for push |
+| `node scripts/generate-static-matches.mjs` | Rebuilds the fixed Finished and Upcoming matches (`web/src/data/`); seeded, so the output is the same each run |
 
 ---
 
@@ -561,8 +564,9 @@ server/src/
   models/               Mongoose models, indexes, seeding
   lib/                  limiter (memory and Redis), caches, clock, rng, errors
 web/src/                React app: screens, tabs, WebSocket client, store, PWA service worker (web/public/sw.js)
+  data/                 fixed Finished and Upcoming matches (generated)
 tests/                  unit, property, API, AI, realtime, Redis, two-instance and Playwright tests
-scripts/                commentary library, VAPID keys, secret scan
+scripts/                commentary library, fixed matches, VAPID keys, secret scan
 ```
 
 ---
@@ -578,6 +582,7 @@ scripts/                commentary library, VAPID keys, secret scan
 - Ask: 5 questions a minute per user. The admin `pause` resumes by itself after 5 minutes.
 - The simulator runs 24/7 for free; only AI calls depend on someone watching.
 - Teams and players are fictional.
+- Only the live match is simulated at runtime. The Finished and Upcoming matches are fixed data shipped with the frontend, so `GET /api/matches` still returns only the live match. The finished scorecards were played once through the same engine (seeded), so every total, wicket and result adds up; toss lines, team descriptions and coaches are invented.
 
 ---
 
@@ -591,6 +596,7 @@ scripts/                commentary library, VAPID keys, secret scan
 - **Moderation** uses the local filter alone when both AI providers are unavailable or over their cap.
 - **Push** works in Chrome, Edge and Firefox on desktop and Android; on iPhone only after "Add to Home Screen".
 - **Voice Ask** depends on the browser's Web Speech API (Chrome, Edge, Safari); it is hidden elsewhere.
+- **Finished and Upcoming matches are fixed.** They do not change over time, and their dates (14 Dec 2026 to 6 Jan 2027) are set in the data, so an "upcoming" fixture stays listed after its date passes.
 
 ---
 

@@ -33,7 +33,17 @@ export function nextTabIndex(current, key, count) {
  * Tabs: panels is an object keyed by tab id. Optional controlled props:
  * `active` (id) and `onChange(id)`. Only the active panel is rendered visible.
  */
-export default function Tabs({ panels = {}, active, onChange, idPrefix = 'tabs' }) {
+export default function Tabs({
+  panels = {},
+  active,
+  onChange,
+  idPrefix = 'tabs',
+  ids = TAB_IDS,
+  labels = TAB_LABELS,
+  label = 'Match sections',
+}) {
+  const TAB_IDS = ids;
+  const TAB_LABELS = labels;
   const [inner, setInner] = useState(TAB_IDS[0]);
   const refs = useRef([]);
   const current = active ?? inner;
@@ -56,7 +66,7 @@ export default function Tabs({ panels = {}, active, onChange, idPrefix = 'tabs' 
 
   return (
     <div className="tabs">
-      <div role="tablist" aria-label="Match sections" onKeyDown={onKeyDown}>
+      <div role="tablist" aria-label={label} onKeyDown={onKeyDown}>
         {TAB_IDS.map((id, i) => (
           <button
             key={id}

@@ -10,12 +10,16 @@ const SignUp = lazy(() => import('./screens/SignUp.jsx'));
 const Profile = lazy(() => import('./screens/Profile.jsx'));
 const Admin = lazy(() => import('./screens/Admin.jsx'));
 const Status = lazy(() => import('./screens/Status.jsx'));
+const FinishedMatch = lazy(() => import('./screens/FinishedMatch.jsx'));
+const UpcomingMatch = lazy(() => import('./screens/UpcomingMatch.jsx'));
 
 const lazyEl = (el) => <Suspense fallback={<StateView kind="loading" />}>{el}</Suspense>;
 
 const routes = [
   { path: '/', element: <MatchList /> },
   { path: '/matches/:id', element: lazyEl(<MatchCentre />) },
+  { path: '/results/:id', element: lazyEl(<FinishedMatch />) },
+  { path: '/upcoming/:id', element: lazyEl(<UpcomingMatch />) },
   { path: '/signin', element: lazyEl(<SignIn />) },
   { path: '/signup', element: lazyEl(<SignUp />) },
   { path: '/profile', element: lazyEl(<Profile />) },

@@ -1,0 +1,105 @@
+{
+ "finished": [
+  {
+   "id": "r6",
+   "status": "finished",
+   "date": "2026-12-24",
+   "venue": "Harbour Park, Kochi",
+   "teamA": "Coastal Chargers",
+   "teamB": "Hyderabad Falcons",
+   "result": "Coastal Chargers won by 10 runs"
+  },
+  {
+   "id": "r5",
+   "status": "finished",
+   "date": "2026-12-22",
+   "venue": "Sahyadri Stadium, Pune",
+   "teamA": "Pune Panthers",
+   "teamB": "Chennai Cyclones",
+   "result": "Chennai Cyclones won by 6 wickets"
+  },
+  {
+   "id": "r4",
+   "status": "finished",
+   "date": "2026-12-20",
+   "venue": "Harbour Park, Kochi",
+   "teamA": "Coastal Chargers",
+   "teamB": "Jaipur Jaguars",
+   "result": "Coastal Chargers won by 6 wickets"
+  },
+  {
+   "id": "r3",
+   "status": "finished",
+   "date": "2026-12-18",
+   "venue": "Deccan Oval, Hyderabad",
+   "teamA": "Hyderabad Falcons",
+   "teamB": "Mumbai Mariners",
+   "result": "Mumbai Mariners won by 3 wickets"
+  },
+  {
+   "id": "r2",
+   "status": "finished",
+   "date": "2026-12-16",
+   "venue": "Pink City Arena, Jaipur",
+   "teamA": "Jaipur Jaguars",
+   "teamB": "Chennai Cyclones",
+   "result": "Jaipur Jaguars won by 3 wickets"
+  },
+  {
+   "id": "r1",
+   "status": "finished",
+   "date": "2026-12-14",
+   "venue": "Bayview Ground, Mumbai",
+   "teamA": "Mumbai Mariners",
+   "teamB": "Pune Panthers",
+   "result": "Mumbai Mariners won by 1 run"
+  }
+ ],
+ "upcoming": [
+  {
+   "id": "u1",
+   "status": "upcoming",
+   "date": "2026-12-28",
+   "venue": "Bayview Ground, Mumbai",
+   "teamA": "Mumbai Mariners",
+   "teamB": "Jaipur Jaguars",
+   "startTime": "19:30 IST"
+  },
+  {
+   "id": "u2",
+   "status": "upcoming",
+   "date": "2026-12-30",
+   "venue": "Marina Grounds, Chennai",
+   "teamA": "Chennai Cyclones",
+   "teamB": "Hyderabad Falcons",
+   "startTime": "19:30 IST"
+  },
+  {
+   "id": "u3",
+   "status": "upcoming",
+   "date": "2027-01-02",
+   "venue": "Sahyadri Stadium, Pune",
+   "teamA": "Pune Panthers",
+   "teamB": "Coastal Chargers",
+   "startTime": "19:30 IST"
+  },
+  {
+   "id": "u4",
+   "status": "upcoming",
+   "date": "2027-01-04",
+   "venue": "Pink City Arena, Jaipur",
+   "teamA": "Jaipur Jaguars",
+   "teamB": "Hyderabad Falcons",
+   "startTime": "19:30 IST"
+  },
+  {
+   "id": "u5",
+   "status": "upcoming",
+   "date": "2027-01-06",
+   "venue": "Harbour Park, Kochi",
+   "teamA": "Coastal Chargers",
+   "teamB": "Mumbai Mariners",
+   "startTime": "19:30 IST"
+  }
+ ]
+}
