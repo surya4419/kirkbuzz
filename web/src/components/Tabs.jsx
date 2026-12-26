@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 
-export const TAB_IDS = ['live', 'scorecard', 'predict', 'chat', 'ask', 'summary'];
+// "Ask the match" is the floating assistant button (AskAssistant), not a tab.
+export const TAB_IDS = ['live', 'scorecard', 'predict', 'chat', 'summary'];
 export const TAB_LABELS = {
   live: 'Live',
   scorecard: 'Scorecard',
   predict: 'Predict',
   chat: 'Chat',
-  ask: 'Ask',
   summary: 'Summary',
 };
 

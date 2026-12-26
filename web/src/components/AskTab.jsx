@@ -50,8 +50,21 @@ function ProofView({ matchId, evidence, balls }) {
   );
 }
 
-/** Ask tab: question input, answer card and proof view. */
-export default function AskTab({ matchId, balls = [] }) {
+/** Questions offered as one-tap chips; each is answered from the stored balls. */
+export const SUGGESTED_QUESTIONS = Object.freeze([
+  'What is the score?',
+  'Who is the top scorer?',
+  'Who is the best bowler?',
+  'What is the required run rate?',
+  'What is the current partnership?',
+  'Who got out last?',
+]);
+
+/**
+ * Ask the match: question input (type or mic), suggested questions, answer card and proof
+ * view. `embedded` hides the heading when it sits inside the assistant panel, which has its own.
+ */
+export default function AskTab({ matchId, balls = [], embedded = false }) {
   const { user, token } = useAuth();
   const signedIn = Boolean(token && user);
   const [text, setText] = useState('');
@@ -85,14 +98,13 @@ export default function AskTab({ matchId, balls = [] }) {
     if (!recRef.current) setListening(false);
   };
 
-  const submit = async (e) => {
-    e.preventDefault();
-    if (sending || !canAsk(text)) return;
+  const ask = async (question) => {
+    if (sending || !canAsk(question)) return;
     setSending(true);
     setError(null);
     setRateLimit(null);
     try {
-      const d = await api(`/matches/${encodeURIComponent(matchId)}/ask`, { method: 'POST', body: { question: text.trim() } });
+      const d = await api(`/matches/${encodeURIComponent(matchId)}/ask`, { method: 'POST', body: { question: question.trim() } });
       setResult({
         answer: String(d?.answer ?? ''),
         grounded: Boolean(d?.grounded),
@@ -107,9 +119,20 @@ export default function AskTab({ matchId, balls = [] }) {
     }
   };
 
+  const submit = (e) => {
+    e.preventDefault();
+    ask(text);
+  };
+
+  // A suggested question is put in the box and asked straight away.
+  const pick = (q) => {
+    setText(q);
+    ask(q);
+  };
+
   return (
     <div>
-      <h2 className="mb-2 font-display text-xl font-bold">Ask the match</h2>
+      {embedded ? null : <h2 className="mb-2 font-display text-xl font-bold">Ask the match</h2>}
       {!signedIn ? (
         <p>
           <Link to="/signin" className="underline">
@@ -174,6 +197,21 @@ export default function AskTab({ matchId, balls = [] }) {
           ) : null}
         </form>
       )}
+      {signedIn ? (
+        <div role="group" aria-label="Try asking" className="mt-2 flex flex-wrap gap-2">
+          {SUGGESTED_QUESTIONS.map((q) => (
+            <button
+              key={q}
+              type="button"
+              disabled={sending}
+              onClick={() => pick(q)}
+              className="min-h-[44px] rounded-full border border-border px-3 text-sm disabled:opacity-60"
+            >
+              {q}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {result ? (
         <div data-testid="answer-card" className="mt-3 rounded border-2 border-border bg-surface p-3">
           <p>{result.answer}</p>

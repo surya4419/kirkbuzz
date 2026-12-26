@@ -15,7 +15,7 @@ const VIEWPORTS = [
   ['phone', { width: 375, height: 667 }],
   ['desktop', { width: 1280, height: 800 }],
 ];
-const TABS = ['Live', 'Scorecard', 'Predict', 'Chat', 'Ask', 'Summary'];
+const TABS = ['Live', 'Scorecard', 'Predict', 'Chat', 'Summary'];
 
 // Throwaway fan, created once through the public sign-up API.
 let session;
@@ -98,6 +98,10 @@ for (const [vpName, viewport] of VIEWPORTS) {
             await expect(page.getByRole('tabpanel')).toBeVisible();
             await scan(page, `match centre / ${tab} (${vpName}, ${theme}, ${signedIn ? 'in' : 'out'})`);
           }
+          // The floating "Ask the match" assistant, open.
+          await page.getByRole('button', { name: 'Ask the match' }).click();
+          await expect(page.getByRole('dialog', { name: 'Ask the match' })).toBeVisible();
+          await scan(page, `match centre / assistant (${vpName}, ${theme}, ${signedIn ? 'in' : 'out'})`);
         });
       }
 

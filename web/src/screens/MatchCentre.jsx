@@ -13,6 +13,7 @@ import ScoreBlock from '../components/ScoreBlock.jsx';
 import StateView from '../components/StateView.jsx';
 import { connectionKind } from '../components/stateKind.js';
 import Tabs from '../components/Tabs.jsx';
+import AskAssistant from '../components/AskAssistant.jsx';
 import { currentCycleBalls, isLiveBall, startSeqFor } from './matchCentreHelpers.js';
 import { isOffline, offlineMessage } from './offlineHelpers.js';
 
@@ -20,7 +21,6 @@ import { isOffline, offlineMessage } from './offlineHelpers.js';
 const ScorecardTab = lazy(() => import('../components/ScorecardTab.jsx'));
 const PredictTab = lazy(() => import('../components/PredictTab.jsx'));
 const ChatTab = lazy(() => import('../components/ChatTab.jsx'));
-const AskTab = lazy(() => import('../components/AskTab.jsx'));
 const SummaryTab = lazy(() => import('../components/SummaryTab.jsx'));
 
 const lazyPanel = (el) => <Suspense fallback={<StateView kind="loading" />}>{el}</Suspense>;
@@ -239,13 +239,12 @@ export default function MatchCentre() {
     scorecard: lazyPanel(<ScorecardTab innings={innings} balls={shown} result={result} />),
     predict: lazyPanel(<PredictTab matchId={id} windowMsg={windowMsg} leaderboardMsg={leaderboardMsg} />),
     chat: lazyPanel(<ChatTab matchId={id} messages={chatMsgs} onMessages={addChat} />),
-    ask: lazyPanel(<AskTab matchId={id} balls={shown} />),
     summary: lazyPanel(<SummaryTab summaries={summaries} currentCycle={newest?.cycle ?? data?.cycle ?? null} />),
   };
 
 
   return (
-    <section aria-labelledby="mc-h">
+    <section aria-labelledby="mc-h" className="pb-24">
       <h1 id="mc-h" className="mb-3 font-display text-2xl font-bold">
         {title}
       </h1>
@@ -261,6 +260,7 @@ export default function MatchCentre() {
         {connectionKind(conn, caughtUp) ? <StateView kind={connectionKind(conn, caughtUp)} /> : null}
       </div>
       <Tabs panels={panels} active={tab} onChange={setTab} />
+      <AskAssistant matchId={id} balls={shown} />
     </section>
   );
 }

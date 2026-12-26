@@ -99,7 +99,7 @@ test.describe('keyboard', () => {
   test('U2 tabs follow arrow, Home and End keys with wrap-around and roving tabindex', async ({ page, request }) => {
     await openMatch(page, request);
     const tabs = page.getByRole('tab');
-    await expect(tabs).toHaveText(['Live', 'Scorecard', 'Predict', 'Chat', 'Ask', 'Summary']);
+    await expect(tabs).toHaveText(['Live', 'Scorecard', 'Predict', 'Chat', 'Summary']);
     await tabs.nth(0).focus();
 
     const expectSelected = async (name) => {
@@ -117,10 +117,24 @@ test.describe('keyboard', () => {
     await page.keyboard.press('ArrowLeft');
     await expectSelected('Summary');
     await page.keyboard.press('ArrowLeft');
-    await expectSelected('Ask');
+    await expectSelected('Chat');
     await page.keyboard.press('Home');
     await expectSelected('Live');
-    await expect(page.locator('[role="tab"][tabindex="-1"]')).toHaveCount(5);
+    await expect(page.locator('[role="tab"][tabindex="-1"]')).toHaveCount(4);
+  });
+
+  test('U2 the assistant button opens "Ask the match" by keyboard, focuses the question, Escape closes it', async ({ page, request }) => {
+    await openMatch(page, request);
+    const button = page.getByRole('button', { name: 'Ask the match' });
+    await expect(button).toBeVisible();
+    await button.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Ask the match' });
+    await expect(dialog).toBeVisible();
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(button).toBeFocused();
   });
 
   test('U2 skip link is first focusable and moves focus to #main', async ({ page }) => {

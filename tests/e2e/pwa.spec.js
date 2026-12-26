@@ -174,7 +174,7 @@ test.describe('PWA', () => {
     await page.getByRole('button', { name: 'Create account' }).click();
     await expect(page).toHaveURL(/\/$/, { timeout: T });
     await page.goto(`/matches/${encodeURIComponent(id)}`);
-    await page.getByRole('tab', { name: 'Ask' }).click();
+    await page.getByRole('button', { name: 'Ask the match' }).click();
     await expect(page.getByLabel('Question')).toBeVisible({ timeout: T });
   }
 

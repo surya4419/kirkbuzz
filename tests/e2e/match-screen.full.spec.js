@@ -229,7 +229,7 @@ test.describe('keyboard-only flow', () => {
     }
     expect(onTab).toBe(true);
 
-    const names = ['Live', 'Scorecard', 'Predict', 'Chat', 'Ask', 'Summary'];
+    const names = ['Live', 'Scorecard', 'Predict', 'Chat', 'Summary'];
     for (let i = 0; i < names.length; i++) {
       if (i > 0) await page.keyboard.press('ArrowRight');
       const tab = page.getByRole('tab', { name: names[i], selected: true });
@@ -336,7 +336,7 @@ test.describe('full flow', () => {
     await expect(page.getByTestId('score-block')).toBeVisible({ timeout: T });
     await expect.poll(() => ballItems(page).count(), { timeout: 20_000 }).toBeGreaterThanOrEqual(1);
 
-    for (const name of ['Scorecard', 'Predict', 'Chat', 'Ask', 'Summary', 'Live']) {
+    for (const name of ['Scorecard', 'Predict', 'Chat', 'Summary', 'Live']) {
       await page.getByRole('tab', { name }).click();
       await expect(page.getByRole('tab', { name, selected: true })).toBeVisible({ timeout: T });
       await expect(page.getByRole('tabpanel')).toBeVisible({ timeout: T });
@@ -374,8 +374,9 @@ test.describe('full flow', () => {
     await page.getByRole('button', { name: 'Send' }).click();
     await expect(page.getByTestId('chat-list')).toContainText(text, { timeout: T });
 
-    // Ask and proof view.
-    await page.getByRole('tab', { name: 'Ask' }).click();
+    // Ask (the floating assistant) and the proof view.
+    await page.getByRole('button', { name: 'Ask the match' }).click();
+    await expect(page.getByRole('dialog', { name: 'Ask the match' })).toBeVisible({ timeout: T });
     await page.getByLabel('Question').fill('what is the score');
     await page.getByRole('button', { name: 'Ask', exact: true }).click();
     const card = page.getByTestId('answer-card');
