@@ -37,7 +37,7 @@ export default function SignIn() {
   }
 
   return (
-    <section aria-labelledby="si-h">
+    <section aria-labelledby="si-h" className="card mx-auto max-w-md">
       <h1 id="si-h" className="mb-3 font-display text-2xl font-bold">
         Sign in
       </h1>
@@ -54,12 +54,12 @@ export default function SignIn() {
         ) : null}
         <Field id="email" label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
         <Field id="password" label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
-        <button type="submit" disabled={busy} className="rounded bg-accent px-4 py-2 font-medium text-bg">
+        <button type="submit" disabled={busy} className="btn-primary w-full disabled:opacity-60">
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
-      <p className="mt-3">
-        No account? <Link to="/signup" className="underline">Sign up</Link>
+      <p className="mt-3 text-center">
+        No account? <Link to="/signup" className="inline-flex items-center text-accent underline">Sign up</Link>
       </p>
     </section>
   );

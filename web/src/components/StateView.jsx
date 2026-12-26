@@ -11,14 +11,14 @@ export const STATE_KINDS = [
 
 // Each state has its own icon, heading and container style so none can be confused with another.
 const STATES = {
-  loading: { icon: '⏳', heading: 'Loading match…', box: 'border-border bg-surface animate-pulse' },
-  empty: { icon: '∅', heading: 'No balls yet', box: 'border-dashed border-border bg-bg' },
-  error: { icon: '⚠', heading: 'Something went wrong', box: 'border-2 border-wicket bg-surface', role: 'alert' },
+  loading: { icon: '⏳', heading: 'Loading match…', box: 'rounded-xl border-border bg-surface animate-pulse' },
+  empty: { icon: '∅', heading: 'No balls yet', box: 'rounded-xl border-dashed border-border bg-surface' },
+  error: { icon: '⚠', heading: 'Something went wrong', box: 'rounded-xl border-2 border-wicket bg-surface', role: 'alert' },
   reconnecting: { icon: '⟳', heading: 'Reconnecting…', box: 'border-y-4 border-extra bg-surface' },
-  'caught-up': { icon: '✓', heading: "You're caught up", box: 'border-2 border-accent bg-surface rounded-full' },
-  locked: { icon: '🔒', heading: 'Predictions locked for this over', box: 'border-2 border-six bg-surface' },
-  'rate-limited': { icon: '⏱', heading: 'Slow down.', box: 'border-2 border-dotted border-extra bg-surface' },
-  blocked: { icon: '⛔', heading: 'You need an admin account to view this', box: 'border-4 border-wicket bg-surface', role: 'alert' },
+  'caught-up': { icon: '✓', heading: "You're caught up", box: 'rounded-full border-2 border-accent bg-surface' },
+  locked: { icon: '🔒', heading: 'Predictions locked for this over', box: 'rounded-xl border-2 border-six bg-surface' },
+  'rate-limited': { icon: '⏱', heading: 'Slow down.', box: 'rounded-xl border-2 border-dotted border-extra bg-surface' },
+  blocked: { icon: '⛔', heading: 'You need an admin account to view this', box: 'rounded-xl border-4 border-wicket bg-surface', role: 'alert' },
 };
 
 /**
@@ -38,7 +38,7 @@ export default function StateView({ kind, heading, retryAfter, onRetry, children
       role={s.role ?? 'status'}
       data-state={kind}
       aria-busy={kind === 'loading' ? 'true' : undefined}
-      className={`flex items-start gap-3 rounded border p-4 ${s.box}`}
+      className={`flex items-start gap-3 border p-4 ${s.box}`}
     >
       <span aria-hidden="true" className="text-2xl">
         {s.icon}
@@ -53,7 +53,7 @@ export default function StateView({ kind, heading, retryAfter, onRetry, children
           </div>
         ) : null}
         {kind === 'error' && onRetry ? (
-          <button type="button" onClick={onRetry} className="mt-2 rounded border-2 border-accent px-4 font-bold text-accent">
+          <button type="button" onClick={onRetry} className="mt-2 rounded-lg border border-accent px-4 font-bold text-accent">
             Retry
           </button>
         ) : null}

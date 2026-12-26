@@ -72,9 +72,9 @@ export default function AskAssistant({ matchId, balls = [] }) {
         hidden={!open}
         data-testid="ask-assistant"
         style={BESIDE_COLUMN}
-        className="fixed bottom-24 z-40 max-h-[70vh] w-[min(26rem,calc(100vw-2rem))] overflow-y-auto rounded-lg border-2 border-accent bg-surface p-4 shadow-xl"
+        className="fixed bottom-24 z-40 max-h-[70vh] w-[min(26rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-border bg-surface shadow-2xl"
       >
-        <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="on-header sticky top-0 z-10 flex items-center justify-between gap-2 bg-header py-1 pl-4 pr-1 text-header-ink">
           <h2 id="ask-assistant-title" className="font-display text-xl font-bold">
             Ask the match
           </h2>
@@ -82,17 +82,19 @@ export default function AskAssistant({ matchId, balls = [] }) {
             type="button"
             onClick={close}
             aria-label="Close the match assistant"
-            className="min-h-[44px] min-w-[44px] rounded border border-border text-xl leading-none"
+            className="min-h-[44px] min-w-[44px] rounded text-2xl leading-none"
           >
             <span aria-hidden="true">×</span>
           </button>
         </div>
-        <p className="mb-2 text-sm text-ink-muted">Type, tap a question or use the mic. Answers come from this match's ball-by-ball data.</p>
-        {opened ? (
-          <Suspense fallback={<StateView kind="loading" heading="Loading…" />}>
-            <AskTab matchId={matchId} balls={balls} embedded />
-          </Suspense>
-        ) : null}
+        <div className="p-4">
+          <p className="mb-3 text-sm text-ink-muted">Type, tap a question or use the mic. Answers come from this match's ball-by-ball data.</p>
+          {opened ? (
+            <Suspense fallback={<StateView kind="loading" heading="Loading…" />}>
+              <AskTab matchId={matchId} balls={balls} embedded />
+            </Suspense>
+          ) : null}
+        </div>
       </div>
       <button
         ref={buttonRef}
@@ -104,7 +106,7 @@ export default function AskAssistant({ matchId, balls = [] }) {
         title="Ask the match"
         data-testid="ask-assistant-button"
         style={BESIDE_COLUMN}
-        className="fixed bottom-4 z-40 flex h-16 w-16 items-center justify-center rounded-full bg-accent text-bg shadow-lg"
+        className="fixed bottom-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-surface shadow-lg"
       >
         <BotIcon />
       </button>

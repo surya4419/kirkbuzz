@@ -92,7 +92,7 @@ export default function PushToggle({ role }) {
         onClick={on ? disable : enable}
         aria-pressed={on}
         disabled={status === 'busy' || status === 'checking' || status === 'denied'}
-        className="min-h-[44px] rounded border border-accent px-3 py-2 font-medium disabled:opacity-60"
+        className="rounded-lg border border-accent px-4 py-2 font-semibold text-accent disabled:opacity-60"
       >
         {on ? 'Wicket alerts on: turn off' : 'Notify me of wickets'}
       </button>

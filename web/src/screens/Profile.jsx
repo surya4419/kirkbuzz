@@ -11,7 +11,7 @@ export default function Profile() {
   if (!user) {
     return (
       <StateView kind="blocked" heading="Sign in to see your profile">
-        <Link to="/signin" className="underline">
+        <Link to="/signin" className="inline-flex items-center text-accent underline">
           Go to sign in
         </Link>
       </StateView>
@@ -19,22 +19,22 @@ export default function Profile() {
   }
 
   return (
-    <section aria-labelledby="pf-h">
-      <h1 id="pf-h" className="mb-3 font-display text-2xl font-bold">
+    <section aria-labelledby="pf-h" className="space-y-3">
+      <h1 id="pf-h" className="font-display text-2xl font-bold">
         Profile
       </h1>
-      <dl className="mb-4 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
+      <dl className="card grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2">
         <dt className="text-ink-muted">Name</dt>
-        <dd>{user.name}</dd>
+        <dd className="font-semibold">{user.name}</dd>
         <dt className="text-ink-muted">Email</dt>
-        <dd>{user.email}</dd>
+        <dd className="break-all">{user.email}</dd>
         <dt className="text-ink-muted">Role</dt>
         <dd>{user.role}</dd>
       </dl>
-      <div className="mb-4">
+      <div className="card">
         <ThemeToggle name="theme-profile" />
       </div>
-      <div className="mb-4">
+      <div className="card">
         <PushToggle role={user.role} />
       </div>
       <button
@@ -43,7 +43,7 @@ export default function Profile() {
           signOut();
           navigate('/');
         }}
-        className="rounded border border-accent px-3 py-2 font-medium"
+        className="w-full rounded-lg border border-wicket bg-surface px-3 font-semibold text-wicket"
       >
         Sign out
       </button>

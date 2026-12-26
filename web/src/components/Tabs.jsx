@@ -91,6 +91,7 @@ export default function Tabs({
           aria-labelledby={`${idPrefix}-tab-${id}`}
           hidden={i !== currentIndex}
           tabIndex={0}
+          className="pt-3"
         >
           {i === currentIndex ? panels[id] ?? null : null}
         </div>

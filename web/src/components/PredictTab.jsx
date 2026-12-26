@@ -53,16 +53,16 @@ function Leaderboard({ matchId, message, userId }) {
   const Row = ({ r }) => (
     <li
       aria-current={r.userId === userId ? 'true' : undefined}
-      className={`flex items-center gap-3 rounded border border-border p-2 ${r.userId === userId ? 'border-2 border-accent font-bold' : ''}`}
+      className={`flex items-center gap-3 border-b border-l-4 border-b-border px-3 py-2 ${r.userId === userId ? 'border-l-accent font-bold' : 'border-l-transparent'}`}
     >
-      <span className="w-8 text-right tabular-nums">{r.rank}</span>
+      <span className="w-8 text-right tabular-nums text-ink-muted">{r.rank}</span>
       <span className="flex-1 truncate">{r.name}</span>
       <span className="tabular-nums">{r.points} pts</span>
     </li>
   );
   return (
     <section aria-labelledby="lb-h" className="mt-6">
-      <h2 id="lb-h" className="mb-2 font-display text-xl font-bold">
+      <h2 id="lb-h" className="card-title font-display font-bold">
         Leaderboard
       </h2>
       <div role="group" aria-label="Leaderboard scope" className="mb-2 flex gap-2">
@@ -72,7 +72,7 @@ function Leaderboard({ matchId, message, userId }) {
             type="button"
             aria-pressed={scope === s}
             onClick={() => setScope(s)}
-            className={`min-h-[44px] rounded border-2 px-4 font-bold ${scope === s ? 'border-accent bg-accent text-bg' : 'border-border'}`}
+            className={`rounded-full border px-4 font-bold ${scope === s ? 'border-accent bg-accent text-surface' : 'border-border bg-surface'}`}
           >
             {SCOPE_LABELS[s]}
           </button>
@@ -87,11 +87,11 @@ function Leaderboard({ matchId, message, userId }) {
       ) : (
         <>
           {pinned ? (
-            <ol data-testid="my-rank" className="mb-2">
+            <ol data-testid="my-rank" className="mb-2 rounded-xl border border-border bg-surface">
               <Row r={pinned} />
             </ol>
           ) : null}
-          <ol data-testid="leaderboard" className="space-y-1">
+          <ol data-testid="leaderboard" className="overflow-hidden rounded-xl border border-border bg-surface">
             {top.map((r) => (
               <Row key={r.userId} r={r} />
             ))}
@@ -105,13 +105,13 @@ function Leaderboard({ matchId, message, userId }) {
 function History({ items }) {
   if (!items?.length) return null;
   return (
-    <section aria-labelledby="ph-h" className="mt-4">
+    <section aria-labelledby="ph-h" className="card mt-4">
       <h3 id="ph-h" className="mb-1 font-bold">
         Your recent predictions
       </h3>
-      <ul data-testid="prediction-history" className="space-y-1 text-sm">
+      <ul data-testid="prediction-history" className="divide-y divide-border text-sm">
         {items.map((p) => (
-          <li key={p.id} className="flex justify-between gap-2 border-b border-border py-1">
+          <li key={p.id} className="flex justify-between gap-2 py-2">
             <span>
               Innings {p.innings}, over {p.over}: {p.bucket}
             </span>
@@ -207,7 +207,7 @@ export default function PredictTab({ matchId, windowMsg, leaderboardMsg }) {
   const open = canPredict({ window, locked, prediction, submitting, signedIn });
   return (
     <div>
-      <h2 className="mb-2 font-display text-xl font-bold">
+      <h2 className="card-title font-display font-bold">
         {window ? `Predict over ${overLabel(window.over)}` : 'Predict the next over'}
       </h2>
       <p data-testid="predict-status" className="mb-2 font-bold">
@@ -215,7 +215,7 @@ export default function PredictTab({ matchId, windowMsg, leaderboardMsg }) {
       </p>
       {!signedIn ? (
         <p className="mb-2">
-          <Link to="/signin" className="underline">
+          <Link to="/signin" className="inline-flex items-center text-accent underline">
             Sign in
           </Link>{' '}
           to predict how many runs the next over will bring.
@@ -233,8 +233,8 @@ export default function PredictTab({ matchId, windowMsg, leaderboardMsg }) {
                 disabled={!open}
                 aria-pressed={prediction?.bucket === b}
                 onClick={() => submit(b)}
-                className={`min-h-[44px] flex-1 rounded border-2 px-4 py-3 text-lg font-bold disabled:opacity-60 ${
-                  prediction?.bucket === b ? 'border-accent bg-accent text-bg' : 'border-border'
+                className={`flex-1 rounded-lg border px-4 py-3 font-score text-2xl disabled:opacity-60 ${
+                  prediction?.bucket === b ? 'border-accent bg-accent text-surface' : 'border-border bg-surface'
                 }`}
               >
                 {b}

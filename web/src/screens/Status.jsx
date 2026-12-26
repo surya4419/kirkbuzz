@@ -64,19 +64,19 @@ export default function Status() {
       <div data-testid="status-connection">
         <StateView kind={v.kind} heading={v.heading} />
       </div>
-      <dl className="mt-3 rounded border border-border bg-surface p-3" role="status" aria-live="polite">
-        <div className="flex gap-2">
-          <dt className="font-bold">Connection</dt>
-          <dd data-testid="status-state">{conn}</dd>
+      <dl className="card mt-3 space-y-2" role="status" aria-live="polite">
+        <div className="flex justify-between gap-2">
+          <dt className="text-ink-muted">Connection</dt>
+          <dd data-testid="status-state" className="font-semibold">{conn}</dd>
         </div>
-        <div className="flex gap-2">
-          <dt className="font-bold">Last seq</dt>
-          <dd data-testid="status-lastseq">{lastSeq}</dd>
+        <div className="flex justify-between gap-2">
+          <dt className="text-ink-muted">Last seq</dt>
+          <dd data-testid="status-lastseq" className="font-score text-lg tabular-nums">{lastSeq}</dd>
         </div>
         {matchId ? (
-          <div className="flex gap-2">
-            <dt className="font-bold">Match</dt>
-            <dd>{matchId}</dd>
+          <div className="flex justify-between gap-2">
+            <dt className="text-ink-muted">Match</dt>
+            <dd className="break-all">{matchId}</dd>
           </div>
         ) : null}
       </dl>

@@ -37,9 +37,9 @@ function ProofView({ matchId, evidence, balls }) {
   const list = pickEvidence(evidence, [...balls, ...fetched]);
   if (list.length === 0) return <StateView kind="empty" heading="No balls to show" />;
   return (
-    <ol aria-label="Balls behind this answer" data-testid="proof-list" className="space-y-1">
+    <ol aria-label="Balls behind this answer" data-testid="proof-list" className="divide-y divide-border border-t border-border">
       {list.map((b) => (
-        <li key={b.seq} data-seq={b.seq} className="rounded border border-border p-2">
+        <li key={b.seq} data-seq={b.seq} className="py-2">
           <span className="text-sm text-ink-muted">
             {chipPosition(b)} · {b.bowler} to {b.batter}
           </span>
@@ -132,10 +132,10 @@ export default function AskTab({ matchId, balls = [], embedded = false }) {
 
   return (
     <div>
-      {embedded ? null : <h2 className="mb-2 font-display text-xl font-bold">Ask the match</h2>}
+      {embedded ? null : <h2 className="card-title font-display font-bold">Ask the match</h2>}
       {!signedIn ? (
         <p>
-          <Link to="/signin" className="underline">
+          <Link to="/signin" className="inline-flex items-center text-accent underline">
             Sign in
           </Link>{' '}
           to ask questions about this match.
@@ -143,10 +143,10 @@ export default function AskTab({ matchId, balls = [], embedded = false }) {
       ) : (
         <form onSubmit={submit}>
           {rateLimit !== null ? <StateView kind="rate-limited" retryAfter={rateLimit} /> : null}
-          <label htmlFor="ask-input" className="block font-bold">
+          <label htmlFor="ask-input" className="block text-sm font-semibold">
             Question
           </label>
-          <div className="flex gap-2">
+          <div className="mt-1 flex gap-2">
             <input
               id="ask-input"
               type="text"
@@ -158,7 +158,7 @@ export default function AskTab({ matchId, balls = [], embedded = false }) {
                 .filter(Boolean)
                 .join(' ')}
               aria-invalid={error ? 'true' : undefined}
-              className="min-h-[44px] flex-1 rounded border-2 border-border bg-bg px-2"
+              className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-border bg-bg px-3"
             />
             {voiceOk ? (
               <button
@@ -167,16 +167,12 @@ export default function AskTab({ matchId, balls = [], embedded = false }) {
                 aria-pressed={listening}
                 aria-label={listening ? 'Listening...' : 'Ask by voice'}
                 data-testid="voice-button"
-                className="min-h-[44px] min-w-[44px] rounded border-2 border-accent px-3 font-bold"
+                className="rounded-lg border border-accent px-3 font-bold text-accent"
               >
                 {listening ? 'Listening...' : '🎤'}
               </button>
             ) : null}
-            <button
-              type="submit"
-              disabled={sending || !canAsk(text)}
-              className="min-h-[44px] rounded border-2 border-accent px-4 font-bold disabled:opacity-60"
-            >
+            <button type="submit" disabled={sending || !canAsk(text)} className="btn-primary disabled:opacity-60">
               Ask
             </button>
           </div>
@@ -184,7 +180,7 @@ export default function AskTab({ matchId, balls = [], embedded = false }) {
             {askCounterText(text)}
           </p>
           {voiceError ? (
-            <p id="ask-voice-error" role="alert" data-testid="voice-error" className="mt-2">
+            <p id="ask-voice-error" role="alert" data-testid="voice-error" className="mt-2 text-wicket">
               {voiceError}
             </p>
           ) : null}
@@ -205,7 +201,7 @@ export default function AskTab({ matchId, balls = [], embedded = false }) {
               type="button"
               disabled={sending}
               onClick={() => pick(q)}
-              className="min-h-[44px] rounded-full border border-border px-3 text-sm disabled:opacity-60"
+              className="rounded-full border border-border bg-bg px-3 text-sm disabled:opacity-60"
             >
               {q}
             </button>
@@ -213,7 +209,7 @@ export default function AskTab({ matchId, balls = [], embedded = false }) {
         </div>
       ) : null}
       {result ? (
-        <div data-testid="answer-card" className="mt-3 rounded border-2 border-border bg-surface p-3">
+        <div data-testid="answer-card" className="card mt-3">
           <p>{result.answer}</p>
           {result.evidence.length > 0 ? (
             <>
@@ -221,7 +217,7 @@ export default function AskTab({ matchId, balls = [], embedded = false }) {
                 type="button"
                 aria-expanded={proof}
                 onClick={() => setProof((p) => !p)}
-                className="mt-2 min-h-[44px] rounded border-2 border-accent px-4 font-bold text-accent"
+                className="mt-2 rounded-lg border border-accent px-4 font-bold text-accent"
               >
                 {proof ? 'Hide the balls' : 'See the balls'}
               </button>

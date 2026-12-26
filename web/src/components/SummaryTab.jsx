@@ -15,8 +15,8 @@ export default function SummaryTab({ summaries = [], currentCycle = null }) {
     );
   }
   return (
-    <div className="space-y-3">
-      <h2 className="font-display text-xl font-bold">Innings summaries</h2>
+    <div>
+      <h2 className="card-title font-display font-bold">Innings summaries</h2>
       {summaries.map((s) => (
         <div key={`${s.cycle}:${s.innings}`}>
           {currentCycle != null && s.cycle !== currentCycle ? (

@@ -198,7 +198,7 @@ export default function MatchCentre() {
   if (status === 'error' && isOffline({ onLine: online, networkError: error?.status === 0 })) {
     return (
       <StateView kind="empty" heading={offlineMessage({ offline: true, hasScorecard: false, lastUpdated: null })}>
-        <Link to="/" className="mt-2 inline-block underline">
+        <Link to="/" className="mt-2 inline-flex items-center text-accent underline">
           Back to matches
         </Link>
       </StateView>
@@ -212,7 +212,7 @@ export default function MatchCentre() {
         onRetry={error?.status === 404 ? undefined : retry}
       >
         <p>{error?.message}</p>
-        <Link to="/" className="mt-2 inline-block underline">
+        <Link to="/" className="mt-2 inline-flex items-center text-accent underline">
           Back to matches
         </Link>
       </StateView>
@@ -242,10 +242,9 @@ export default function MatchCentre() {
     summary: lazyPanel(<SummaryTab summaries={summaries} currentCycle={newest?.cycle ?? data?.cycle ?? null} />),
   };
 
-
   return (
-    <section aria-labelledby="mc-h" className="pb-24">
-      <h1 id="mc-h" className="mb-3 font-display text-2xl font-bold">
+    <section aria-labelledby="mc-h">
+      <h1 id="mc-h" className="mb-2 font-display text-xl font-bold text-ink-muted">
         {title}
       </h1>
       <Announcer announcer={announcer} />

@@ -56,7 +56,7 @@ export default function ChatTab({ matchId, messages, onMessages }) {
 
   return (
     <div>
-      <h2 className="mb-2 font-display text-xl font-bold">Chat</h2>
+      <h2 className="card-title font-display font-bold">Chat</h2>
       {status === 'loading' && messages.length === 0 ? (
         <StateView kind="loading" heading="Loading chat…" />
       ) : status === 'error' && messages.length === 0 ? (
@@ -64,10 +64,10 @@ export default function ChatTab({ matchId, messages, onMessages }) {
       ) : messages.length === 0 ? (
         <StateView kind="empty" heading="No messages yet" />
       ) : (
-        <ul data-testid="chat-list" className="space-y-1">
+        <ul data-testid="chat-list" className="divide-y divide-border rounded-xl border border-border bg-surface">
           {messages.map((m) => (
-            <li key={m.id} className="rounded border border-border p-2">
-              <span className="font-bold">{m.name}</span>: <span className="break-words">{m.text}</span>
+            <li key={m.id} className="px-4 py-2">
+              <span className="font-bold text-accent">{m.name}</span>: <span className="break-words">{m.text}</span>
             </li>
           ))}
         </ul>
@@ -75,7 +75,7 @@ export default function ChatTab({ matchId, messages, onMessages }) {
 
       {!signedIn ? (
         <p className="mt-3">
-          <Link to="/signin" className="underline">
+          <Link to="/signin" className="inline-flex items-center text-accent underline">
             Sign in
           </Link>{' '}
           to chat.
@@ -83,10 +83,10 @@ export default function ChatTab({ matchId, messages, onMessages }) {
       ) : (
         <form onSubmit={submit} className="mt-3">
           {rateLimit !== null ? <StateView kind="rate-limited" retryAfter={rateLimit} /> : null}
-          <label htmlFor="chat-input" className="block font-bold">
+          <label htmlFor="chat-input" className="block text-sm font-semibold">
             Message
           </label>
-          <div className="flex gap-2">
+          <div className="mt-1 flex gap-2">
             <input
               id="chat-input"
               type="text"
@@ -96,13 +96,9 @@ export default function ChatTab({ matchId, messages, onMessages }) {
               autoComplete="off"
               aria-describedby={error ? 'chat-count chat-error' : 'chat-count'}
               aria-invalid={error ? 'true' : undefined}
-              className="min-h-[44px] flex-1 rounded border-2 border-border bg-bg px-2"
+              className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-border bg-surface px-3"
             />
-            <button
-              type="submit"
-              disabled={sending || !canSend(text)}
-              className="min-h-[44px] rounded border-2 border-accent px-4 font-bold disabled:opacity-60"
-            >
+            <button type="submit" disabled={sending || !canSend(text)} className="btn-primary disabled:opacity-60">
               Send
             </button>
           </div>

@@ -1,5 +1,6 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { chipAriaLabel, chipKind, chipLabel, chipPosition } from './ballChip.js';
+import { KIND_CLASS } from './BallChip.jsx';
 import StateView from './StateView.jsx';
 import { catchUpInfo, catchUpText, newBallsCount, newBallsLabel, shouldAutoScroll } from '../screens/matchCentreHelpers.js';
 
@@ -22,16 +23,16 @@ function overTotals(balls) {
 const BallRow = memo(function BallRow({ ball: b, detail }) {
   const kind = chipKind(b);
   return (
-    <li data-seq={b.seq} className="flex items-start gap-3 rounded border border-border bg-surface p-2">
+    <li data-seq={b.seq} className="flex items-start gap-3 border-b border-border px-3 py-3">
       <span
         role="img"
         aria-label={chipAriaLabel(b)}
         data-chip={kind}
-        className="inline-flex h-10 min-w-[2.5rem] items-center justify-center rounded-full border-2 border-ink px-2 font-score text-lg"
+        className={`inline-flex h-10 min-w-[2.5rem] items-center justify-center bg-clip-padding px-2 font-score text-lg ${KIND_CLASS[kind]}`}
       >
         <span aria-hidden="true">{chipLabel(b)}</span>
       </span>
-      <div className="flex-1">
+      <div className="min-w-0 flex-1">
         <p className="text-sm text-ink-muted">
           {chipPosition(b)} · {b.bowler} to {b.batter}
         </p>
@@ -140,12 +141,12 @@ export default function LiveTab({ balls, details = NO_DETAILS }) {
   return (
     <div className="relative">
       {catchUp ? (
-        <div role="status" data-testid="catch-up" className="mb-2 flex items-start justify-between gap-2 rounded border-2 border-accent bg-surface p-3">
+        <div role="status" data-testid="catch-up" className="card mb-2 flex items-start justify-between gap-2">
           <div>
-            <p className="font-bold">Catch me up</p>
+            <p className="font-bold text-accent">Catch me up</p>
             <p>{catchUpText(catchUp)}</p>
           </div>
-          <button type="button" onClick={() => setCatchUp(null)} className="rounded border-2 border-accent px-3 font-bold text-accent">
+          <button type="button" onClick={() => setCatchUp(null)} className="rounded-lg border border-accent px-3 font-bold text-accent">
             Dismiss
           </button>
         </div>
@@ -156,13 +157,13 @@ export default function LiveTab({ balls, details = NO_DETAILS }) {
         aria-label="Ball by ball"
         tabIndex={0}
         data-testid="ball-list"
-        className="max-h-[60vh] space-y-2 overflow-y-auto [overflow-anchor:none]"
+        className="max-h-[60vh] overflow-y-auto rounded-xl border border-border bg-surface [overflow-anchor:none]"
       >
         {visible.map((b) => (
           <Fragment key={b.seq}>
             {/* Newest first, so an over's summary sits above its last ball, below the next over. */}
             {b.legal && b.ball === 6 ? (
-              <li data-testid="over-end" className="py-1 text-center text-sm font-bold text-ink-muted">
+              <li data-testid="over-end" className="border-b border-border bg-bg px-3 py-2 text-sm font-bold text-ink-muted">
                 End of over {b.over}: {totals.get(`${b.innings}:${b.over}`) ?? 0} runs, {b.score?.runs}/{b.score?.wickets}
               </li>
             ) : null}
@@ -175,7 +176,7 @@ export default function LiveTab({ balls, details = NO_DETAILS }) {
           type="button"
           data-testid="new-balls"
           onClick={jumpToNewest}
-          className="absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-full border-2 border-accent bg-surface px-4 font-bold text-accent shadow"
+          className="btn-primary absolute left-1/2 top-2 z-10 -translate-x-1/2 shadow-lg"
         >
           {newBallsLabel(unseen)}
         </button>

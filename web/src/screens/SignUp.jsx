@@ -35,7 +35,7 @@ export default function SignUp() {
   }
 
   return (
-    <section aria-labelledby="su-h">
+    <section aria-labelledby="su-h" className="card mx-auto max-w-md">
       <h1 id="su-h" className="mb-3 font-display text-2xl font-bold">
         Sign up
       </h1>
@@ -48,12 +48,12 @@ export default function SignUp() {
         <Field id="email" label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
         <Field id="password" label="Password (8 to 72 characters)" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
         <Field id="name" label="Name (shown in chat and on the leaderboard)" type="text" autoComplete="nickname" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} />
-        <button type="submit" disabled={busy} className="rounded bg-accent px-4 py-2 font-medium text-bg">
+        <button type="submit" disabled={busy} className="btn-primary w-full disabled:opacity-60">
           {busy ? 'Creating account…' : 'Create account'}
         </button>
       </form>
-      <p className="mt-3">
-        Already registered? <Link to="/signin" className="underline">Sign in</Link>
+      <p className="mt-3 text-center">
+        Already registered? <Link to="/signin" className="inline-flex items-center text-accent underline">Sign in</Link>
       </p>
     </section>
   );

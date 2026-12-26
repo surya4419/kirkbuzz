@@ -47,21 +47,21 @@ function Worm({ balls, cycle, innings }) {
     .map((s) => `${s.battingTeam}: ${s.points[s.points.length - 1].runs} runs after ${s.points[s.points.length - 1].over} overs`)
     .join('; ');
   return (
-    <figure className="m-0">
+    <figure className="card m-0">
       <figcaption className="font-bold">Worm</figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Worm chart. ${summary}.`} className="h-auto w-full max-w-md text-ink">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Worm chart. ${summary}.`} className="h-auto w-full text-ink-muted">
         <Axes maxY={maxY} yLabel="Runs" />
         {series.map((s, i) => (
           <g key={s.innings}>
             <polyline
               points={s.points.map((p) => `${xFor(p.over)},${y(p.runs)}`).join(' ')}
               fill="none"
-              stroke={i === 0 ? 'var(--accent)' : 'var(--six, #5B2FBF)'}
+              stroke={i === 0 ? 'var(--accent)' : 'var(--six)'}
               strokeWidth="2.5"
               strokeDasharray={i === 0 ? undefined : '6 4'}
             />
             {s.points.filter((p) => p.wickets).map((p) => (
-              <circle key={p.over} cx={xFor(p.over)} cy={y(p.runs)} r="3.5" fill="var(--wicket, #B81F36)">
+              <circle key={p.over} cx={xFor(p.over)} cy={y(p.runs)} r="3.5" fill="var(--wicket)">
                 <title>{`${p.wickets} wicket${p.wickets > 1 ? 's' : ''} in over ${p.over}`}</title>
               </circle>
             ))}
@@ -71,12 +71,12 @@ function Worm({ balls, cycle, innings }) {
       <ul className="flex flex-wrap gap-x-4 text-sm" aria-hidden="true">
         {series.map((s, i) => (
           <li key={s.innings}>
-            <span className="mr-1 inline-block w-6 border-t-2 align-middle" style={{ borderColor: i === 0 ? 'var(--accent)' : 'var(--six, #5B2FBF)', borderTopStyle: i === 0 ? 'solid' : 'dashed' }} />
+            <span className="mr-1 inline-block w-6 border-t-2 align-middle" style={{ borderColor: i === 0 ? 'var(--accent)' : 'var(--six)', borderTopStyle: i === 0 ? 'solid' : 'dashed' }} />
             {s.battingTeam}
           </li>
         ))}
         <li>
-          <span className="mr-1 inline-block h-2 w-2 rounded-full align-middle" style={{ background: 'var(--wicket, #B81F36)' }} /> wicket
+          <span className="mr-1 inline-block h-2 w-2 rounded-full bg-wicket align-middle" /> wicket
         </li>
       </ul>
     </figure>
@@ -89,18 +89,18 @@ function Manhattan({ balls, cycle, inn }) {
   const slot = plotW / MAX_OVERS;
   const total = overs.reduce((s, o) => s + o.runs, 0);
   return (
-    <figure className="m-0">
+    <figure className="card m-0">
       <figcaption className="font-bold">Manhattan: {inn.battingTeam}</figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Runs per over for ${inn.battingTeam}: ${overs.length} overs, ${total} runs.`} className="h-auto w-full max-w-md text-ink">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Runs per over for ${inn.battingTeam}: ${overs.length} overs, ${total} runs.`} className="h-auto w-full text-ink-muted">
         <Axes maxY={maxY} yLabel="Runs" />
         {overs.map((o) => {
           const h = (o.runs / maxY) * plotH;
           const x = PAD.l + (o.over - 1) * slot + slot * 0.15;
           return (
             <g key={o.over}>
-              <rect x={x} y={H - PAD.b - h} width={slot * 0.7} height={h} fill="var(--accent)" opacity={o.complete ? 1 : 0.5} />
+              <rect x={x} y={H - PAD.b - h} width={slot * 0.7} height={h} rx="2" fill="var(--accent)" opacity={o.complete ? 1 : 0.5} />
               {o.wickets ? (
-                <text x={x + slot * 0.35} y={H - PAD.b - h - 3} textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--wicket, #B81F36)">
+                <text x={x + slot * 0.35} y={H - PAD.b - h - 3} textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--wicket)">
                   {'W'.repeat(Math.min(o.wickets, 3))}
                 </text>
               ) : null}
@@ -132,7 +132,7 @@ export default function MatchCharts({ innings = [], balls = [] }) {
   const current = list.find((i) => i.innings === picked) ?? list[list.length - 1];
   return (
     <section aria-labelledby="sc-charts" data-testid="run-progression" className="space-y-3">
-      <h2 id="sc-charts" className="font-display text-lg font-bold">Charts</h2>
+      <h2 id="sc-charts" className="font-display text-xl font-bold">Charts</h2>
       <Worm balls={balls} cycle={cycle} innings={list} />
       {list.length > 1 ? (
         <div className="flex gap-2" role="group" aria-label="Manhattan innings">
@@ -142,7 +142,7 @@ export default function MatchCharts({ innings = [], balls = [] }) {
               type="button"
               aria-pressed={i.innings === current.innings}
               onClick={() => setPicked(i.innings)}
-              className={`min-h-[44px] rounded border border-border px-3 font-bold ${i.innings === current.innings ? 'bg-accent text-bg' : 'bg-surface text-ink'}`}
+              className={`rounded-full border px-4 font-bold ${i.innings === current.innings ? 'border-accent bg-accent text-surface' : 'border-border bg-surface text-ink'}`}
             >
               Innings {i.innings}
             </button>

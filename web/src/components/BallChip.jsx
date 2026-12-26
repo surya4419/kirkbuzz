@@ -1,9 +1,9 @@
 import { chipAriaLabel, chipKind, chipLabel } from './ballChip.js';
 
 // Shape cues besides colour: boundaries heavy border, wickets filled, extras dashed.
-const KIND_CLASS = {
-  dot: 'border-2 border-ink-muted text-ink rounded-full',
-  runs: 'border-2 border-ink text-ink rounded-full',
+export const KIND_CLASS = {
+  dot: 'border border-ink-muted text-ink-muted rounded-full',
+  runs: 'border-2 border-ink-muted text-ink rounded-full',
   four: 'border-4 border-four text-four rounded-md',
   six: 'border-4 border-six text-six rounded-md',
   wicket: 'border-2 border-wicket bg-wicket text-surface rounded-sm',
@@ -18,7 +18,7 @@ export default function BallChip({ ball }) {
     <li
       aria-label={chipAriaLabel(ball)}
       data-chip={kind}
-      className={`inline-flex h-10 min-w-[2.5rem] items-center justify-center px-2 font-score text-lg ${KIND_CLASS[kind]}`}
+      className={`inline-flex h-10 min-w-[2.5rem] items-center justify-center bg-clip-padding px-2 font-score text-lg ${KIND_CLASS[kind]}`}
     >
       <span aria-hidden="true">{chipLabel(ball)}</span>
     </li>

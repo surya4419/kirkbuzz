@@ -58,15 +58,15 @@ export default function Admin() {
       <h1 id="ad-h" className="mb-3 font-display text-2xl font-bold">
         Admin
       </h1>
-      <div className="mb-3">
-        <label htmlFor="admin-match" className="block font-medium">
+      <div className="card">
+        <label htmlFor="admin-match" className="block text-sm font-semibold">
           Match
         </label>
         <select
           id="admin-match"
           value={matchId}
           onChange={(e) => setMatchId(e.target.value)}
-          className="mt-1 rounded border border-border bg-surface p-2 text-ink"
+          className="mb-3 mt-1 w-full rounded-lg border border-border bg-surface px-3 text-ink"
         >
           {matches.length === 0 ? <option value={matchId}>{matchId}</option> : null}
           {matches.map((m) => {
@@ -78,19 +78,13 @@ export default function Admin() {
             );
           })}
         </select>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {ACTIONS.map(([action, label]) => (
-          <button
-            key={action}
-            type="button"
-            disabled={busy}
-            onClick={() => run(action)}
-            className="rounded bg-accent px-3 py-2 font-medium text-bg disabled:opacity-60"
-          >
-            {label}
-          </button>
-        ))}
+        <div className="flex flex-wrap gap-2">
+          {ACTIONS.map(([action, label]) => (
+            <button key={action} type="button" disabled={busy} onClick={() => run(action)} className="btn-primary disabled:opacity-60">
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
       <p role="status" aria-live="polite" className={`mt-3 ${result && !result.ok ? 'text-wicket' : ''}`}>
         {result?.text ?? ''}

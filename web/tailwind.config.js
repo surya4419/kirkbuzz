@@ -9,6 +9,8 @@ export default {
         ink: 'var(--ink)',
         'ink-muted': 'var(--ink-muted)',
         accent: 'var(--accent)',
+        header: 'var(--header)',
+        'header-ink': 'var(--header-ink)',
         four: 'var(--four)',
         six: 'var(--six)',
         wicket: 'var(--wicket)',
@@ -18,6 +20,9 @@ export default {
       fontFamily: {
         display: ['"Barlow Condensed"', '"Arial Narrow"', 'sans-serif'],
         sans: ['Figtree', 'system-ui', 'sans-serif'],
+      },
+      boxShadow: {
+        card: '0 1px 2px rgb(16 28 52 / 0.08)',
       },
     },
   },
