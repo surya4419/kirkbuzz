@@ -146,7 +146,7 @@ Run against https://krikbuzz-live-t38c.onrender.com on 25 December 2026, with tw
 | Ask | "Who is the top scorer?" matches the stored balls; "How many sixes has Varma hit?" exact count; "Who will win?" refused without an AI call; an unknown player gets "is not playing in this match" |
 | AI commentary | 20 AI lines for 20 consecutive balls in 70 s; each checked against its ball's outcome: **0 mismatches** |
 | G2 summary | `GET /api/matches/demo/summary` → three highlights, `source: "gemini"`, every figure from the stored balls |
-| Browser | All **47 Playwright tests pass** against the live link (match screen, tabs, states, keyboard, axe accessibility, PWA, offline, voice) |
+| Browser | All **48 Playwright tests pass** against the live link (match screen, tabs, states, keyboard, axe accessibility, PWA, offline, voice) |
 
 ### Automated suites (local)
 
