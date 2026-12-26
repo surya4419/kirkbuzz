@@ -229,7 +229,7 @@ test.describe('keyboard-only flow', () => {
     }
     expect(onTab).toBe(true);
 
-    const names = ['Live', 'Scorecard', 'Predict', 'Chat', 'Ask'];
+    const names = ['Live', 'Scorecard', 'Predict', 'Chat', 'Ask', 'Summary'];
     for (let i = 0; i < names.length; i++) {
       if (i > 0) await page.keyboard.press('ArrowRight');
       const tab = page.getByRole('tab', { name: names[i], selected: true });
@@ -292,7 +292,7 @@ test.describe('announcer', () => {
 
     // The client starts at the newest preloaded ball, so the stub continues from there.
     const rows = page.locator('[data-testid="ball-list"] > li[data-seq]');
-    const last = (await rows.count()) ? Number(await rows.last().getAttribute('data-seq')) : 0;
+    const last = (await rows.count()) ? Number(await rows.first().getAttribute('data-seq')) : 0; // newest first
     const now = new Date().toISOString();
     const base = {
       type: 'ball', matchId: id, cycle: 0, innings: 1, over: 4, delivery: 1, legal: true, // over 4 (1-based) reads 3.x
@@ -336,7 +336,7 @@ test.describe('full flow', () => {
     await expect(page.getByTestId('score-block')).toBeVisible({ timeout: T });
     await expect.poll(() => ballItems(page).count(), { timeout: 20_000 }).toBeGreaterThanOrEqual(1);
 
-    for (const name of ['Scorecard', 'Predict', 'Chat', 'Ask', 'Live']) {
+    for (const name of ['Scorecard', 'Predict', 'Chat', 'Ask', 'Summary', 'Live']) {
       await page.getByRole('tab', { name }).click();
       await expect(page.getByRole('tab', { name, selected: true })).toBeVisible({ timeout: T });
       await expect(page.getByRole('tabpanel')).toBeVisible({ timeout: T });

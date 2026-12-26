@@ -5,7 +5,7 @@ import { createWsClient } from '../api/ws.js';
 import { createMatchStore } from '../store/matchStore.js';
 import { createAnnouncer } from '../store/announcer.js';
 import Announcer from '../components/Announcer.jsx';
-import { mergeSummary, normaliseSummary } from '../components/askHelpers.js';
+import { mergeSummaries } from '../components/askHelpers.js';
 import { mergeChat } from '../components/chatHelpers.js';
 import LiveTab from '../components/LiveTab.jsx';
 import OverTape from '../components/OverTape.jsx';
@@ -21,6 +21,7 @@ const ScorecardTab = lazy(() => import('../components/ScorecardTab.jsx'));
 const PredictTab = lazy(() => import('../components/PredictTab.jsx'));
 const ChatTab = lazy(() => import('../components/ChatTab.jsx'));
 const AskTab = lazy(() => import('../components/AskTab.jsx'));
+const SummaryTab = lazy(() => import('../components/SummaryTab.jsx'));
 
 const lazyPanel = (el) => <Suspense fallback={<StateView kind="loading" />}>{el}</Suspense>;
 
@@ -50,7 +51,7 @@ export default function MatchCentre() {
   const [details, setDetails] = useState(() => new Map()); // seq -> detailed AI commentary
   const addChat = useCallback((list) => setChatMsgs((cur) => mergeChat(cur, list)), []);
 
-  const [summary, setSummary] = useState(null);
+  const [summaries, setSummaries] = useState([]);
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
   const [cachedAt, setCachedAt] = useState(null);
   const [fetchedAt, setFetchedAt] = useState(null);
@@ -59,10 +60,10 @@ export default function MatchCentre() {
     setWindowMsg(null);
     setLeaderboardMsg(null);
     setChatMsgs([]);
-    setSummary(null);
+    setSummaries([]);
     const ctl = new AbortController();
     api(`/matches/${encodeURIComponent(id)}/summary`, { signal: ctl.signal })
-      .then((d) => setSummary((cur) => mergeSummary(cur, normaliseSummary(d))))
+      .then((d) => setSummaries((cur) => mergeSummaries(cur, d?.summaries ?? d?.summary)))
       .catch(() => {}); // 404 means no summary yet
     return () => ctl.abort();
   }, [id]);
@@ -146,7 +147,7 @@ export default function MatchCentre() {
             return next;
           });
         }
-        else if (msg.type === 'summary') setSummary((cur) => mergeSummary(cur, normaliseSummary(msg)));
+        else if (msg.type === 'summary') setSummaries((cur) => mergeSummaries(cur, msg));
       },
     });
     api(`/matches/${encodeURIComponent(id)}/balls?since=${startSeq}`)
@@ -234,11 +235,12 @@ export default function MatchCentre() {
     : null;
   const result = sameCycle ? data?.result ?? null : null;
   const panels = {
-    live: <LiveTab balls={shown} summary={summary} details={details} />,
+    live: <LiveTab balls={shown} details={details} />,
     scorecard: lazyPanel(<ScorecardTab innings={innings} balls={shown} result={result} />),
     predict: lazyPanel(<PredictTab matchId={id} windowMsg={windowMsg} leaderboardMsg={leaderboardMsg} />),
     chat: lazyPanel(<ChatTab matchId={id} messages={chatMsgs} onMessages={addChat} />),
     ask: lazyPanel(<AskTab matchId={id} balls={shown} />),
+    summary: lazyPanel(<SummaryTab summaries={summaries} currentCycle={newest?.cycle ?? data?.cycle ?? null} />),
   };
 
 

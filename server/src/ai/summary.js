@@ -167,6 +167,44 @@ export function createSummaryService({
   ballWindow = 500,
 } = {}) {
   const latest = new Map(); // matchId -> latest published summary message
+  const kept = new Map(); // matchId -> Map("cycle:innings" -> summary), newest cycles only
+  const KEEP = 6;
+  function keep(message) {
+    const id = String(message.matchId);
+    const m = kept.get(id) ?? new Map();
+    m.set(`${message.cycle}:${message.innings}`, message);
+    const ordered = [...m.values()].sort((a, b) => b.cycle - a.cycle || b.innings - a.innings).slice(0, KEEP);
+    kept.set(id, new Map(ordered.map((x) => [`${x.cycle}:${x.innings}`, x])));
+    const top = ordered[0];
+    if (top) latest.set(id, top);
+  }
+
+  /** A template summary built from the stored balls (no AI call), or null. */
+  async function fromStore(matchId, cycle, innings) {
+    try {
+      const data = buildInningsData(await store.lastBalls(matchId, ballWindow), { cycle, innings, names });
+      if (!data) return null;
+      const highlights = buildTemplateSummary(data).highlights;
+      return { type: 'summary', matchId, cycle, innings, text: highlights.join(' '), highlights, source: 'template' };
+    } catch (err) {
+      onError(err);
+      return null;
+    }
+  }
+
+  /**
+   * Summaries for a match, newest first. `ended` lists the innings of `cycle` that have finished;
+   * any of them without a kept summary (e.g. after a restart) is rebuilt from the stored balls.
+   */
+  async function list(matchId, { cycle = null, ended = [] } = {}) {
+    const id = String(matchId);
+    for (const innings of ended) {
+      if (cycle == null || kept.get(id)?.has(`${cycle}:${innings}`)) continue;
+      const s = await fromStore(id, cycle, innings);
+      if (s) keep(s);
+    }
+    return [...(kept.get(id)?.values() ?? [])].sort((a, b) => b.cycle - a.cycle || b.innings - a.innings);
+  }
 
   async function handleInningsEnd({ matchId, cycle, innings }) {
     let data = null;
@@ -203,7 +241,7 @@ export function createSummaryService({
       highlights,
       source,
     };
-    latest.set(matchId, message);
+    keep(message);
     try {
       broadcastMessage(matchId, message);
     } catch (err) {
@@ -222,7 +260,7 @@ export function createSummaryService({
 
   /** Keep a summary made by another instance (received over Redis), so GET /summary works everywhere. */
   const remember = (message) => {
-    if (message?.type === 'summary' && message.matchId) latest.set(String(message.matchId), message);
+    if (message?.type === 'summary' && message.matchId) keep(message);
   };
-  return { handleInningsEnd, hooks, remember, latest: (matchId) => latest.get(matchId) ?? null };
+  return { handleInningsEnd, hooks, remember, list, latest: (matchId) => latest.get(matchId) ?? null };
 }

@@ -15,7 +15,7 @@ const VIEWPORTS = [
   ['phone', { width: 375, height: 667 }],
   ['desktop', { width: 1280, height: 800 }],
 ];
-const TABS = ['Live', 'Scorecard', 'Predict', 'Chat', 'Ask'];
+const TABS = ['Live', 'Scorecard', 'Predict', 'Chat', 'Ask', 'Summary'];
 
 // Throwaway fan, created once through the public sign-up API.
 let session;

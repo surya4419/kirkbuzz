@@ -5,12 +5,12 @@ export const FOLLOW_THRESHOLD_PX = 80;
 export const AWAY_THRESHOLD_MS = 60000;
 export const LIVE_BALL_MAX_AGE_MS = 10000;
 
-/** Distance in px between the viewport bottom and the newest ball. */
-export function distanceFromNewest({ scrollHeight, scrollTop, clientHeight }) {
-  return Math.max(0, scrollHeight - scrollTop - clientHeight);
+/** Distance in px between the top of the list (where the newest ball is) and the viewport. */
+export function distanceFromNewest({ scrollTop }) {
+  return Math.max(0, scrollTop);
 }
 
-/** Auto-scroll continues unless the user is more than 80 px above the newest ball. */
+/** Auto-follow continues unless the user has scrolled more than 80 px down from the newest ball. */
 export function shouldAutoScroll(metrics) {
   return distanceFromNewest(metrics) <= FOLLOW_THRESHOLD_PX;
 }

@@ -21,7 +21,7 @@ async function firstMatchId(request) {
 // Ball rows carry data-seq; "End of over" dividers are list items too.
 const ballItems = (page) => page.locator('[data-testid="ball-list"] > li[data-seq]');
 // The Live tab renders at most the newest 200 balls, so the count can saturate. The newest seq keeps growing.
-const newestSeq = (page) => ballItems(page).last().getAttribute('data-seq').then(Number);
+const newestSeq = (page) => ballItems(page).first().getAttribute('data-seq').then(Number); // newest first
 
 async function openMatch(page, request, minBalls = 1) {
   const id = await firstMatchId(request);
@@ -72,12 +72,12 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
         page.evaluate(() => {
           const tape = [...document.querySelectorAll('[data-testid="over-tape"] > li')].map((li) => li.getAttribute('aria-label'));
           const list = [...document.querySelectorAll('[data-testid="ball-list"] > li[data-seq]')];
-          const lastLabel = list.length ? list[list.length - 1].querySelector('[aria-label]').getAttribute('aria-label') : '';
-          const over = /^Over (\d+)\./.exec(lastLabel)?.[1];
-          // Trailing run only: the list spans both innings, so over N can appear twice.
+          // Newest first: the leading run of rows is the current over (the list spans both innings).
+          const newestLabel = list.length ? list[0].querySelector('[aria-label]').getAttribute('aria-label') : '';
+          const over = /^Over (\d+)\./.exec(newestLabel)?.[1];
           const labels = list.map((li) => li.querySelector('[aria-label]').getAttribute('aria-label'));
           const inOver = [];
-          for (let i = labels.length - 1; i >= 0 && new RegExp(`^Over ${over}\\.`).test(labels[i]); i--) inOver.unshift(labels[i]);
+          for (let i = 0; i < labels.length && new RegExp(`^Over ${over}\\.`).test(labels[i]); i++) inOver.unshift(labels[i]);
           return { tape, inOver };
         });
       await expect
@@ -99,7 +99,7 @@ test.describe('keyboard', () => {
   test('U2 tabs follow arrow, Home and End keys with wrap-around and roving tabindex', async ({ page, request }) => {
     await openMatch(page, request);
     const tabs = page.getByRole('tab');
-    await expect(tabs).toHaveText(['Live', 'Scorecard', 'Predict', 'Chat', 'Ask']);
+    await expect(tabs).toHaveText(['Live', 'Scorecard', 'Predict', 'Chat', 'Ask', 'Summary']);
     await tabs.nth(0).focus();
 
     const expectSelected = async (name) => {
@@ -111,14 +111,16 @@ test.describe('keyboard', () => {
     await page.keyboard.press('ArrowRight');
     await expectSelected('Scorecard');
     await page.keyboard.press('End');
-    await expectSelected('Ask');
+    await expectSelected('Summary');
     await page.keyboard.press('ArrowRight');
     await expectSelected('Live');
+    await page.keyboard.press('ArrowLeft');
+    await expectSelected('Summary');
     await page.keyboard.press('ArrowLeft');
     await expectSelected('Ask');
     await page.keyboard.press('Home');
     await expectSelected('Live');
-    await expect(page.locator('[role="tab"][tabindex="-1"]')).toHaveCount(4);
+    await expect(page.locator('[role="tab"][tabindex="-1"]')).toHaveCount(5);
   });
 
   test('U2 skip link is first focusable and moves focus to #main', async ({ page }) => {
@@ -136,7 +138,7 @@ test.describe('keyboard', () => {
 test.describe('live tab controls', () => {
   test.use({ viewport: { width: 375, height: 500 } });
 
-  test('U3 "N new balls" control appears when scrolled up and jumps to the newest ball', async ({ page, request }) => {
+  test('U3 "N new balls" control appears when scrolled away from the newest ball and jumps back to it', async ({ page, request }) => {
     await openMatch(page, request, 6);
     const list = page.getByTestId('ball-list');
     await expect
@@ -144,7 +146,7 @@ test.describe('live tab controls', () => {
       .toBe(true);
 
     await expect(page.getByTestId('new-balls')).toHaveCount(0); // following the newest ball
-    await list.evaluate((el) => (el.scrollTop = 0)); // more than 80 px above newest
+    await list.evaluate((el) => (el.scrollTop = el.scrollHeight)); // newest is at the top; go far below it
 
     const control = page.getByTestId('new-balls');
     await expect(control).toBeVisible({ timeout: 20_000 });
@@ -152,7 +154,7 @@ test.describe('live tab controls', () => {
 
     await control.click();
     await expect
-      .poll(() => list.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight), { timeout: 500 })
+      .poll(() => list.evaluate((el) => el.scrollTop), { timeout: 500 })
       .toBeLessThanOrEqual(80);
     await expect(page.getByTestId('new-balls')).toHaveCount(0);
   });

@@ -47,10 +47,16 @@ export function matchesRouter({ matches, snapshot, summary = null }) {
     router.get(
       '/matches/:id/summary',
       wrap(async (req, res) => {
-        if (!(await matches.findById(req.params.id))) throw new AppError('NOT_FOUND', 404, 'Match not found');
-        const latest = summary.latest(req.params.id);
+        const match = await matches.findById(req.params.id);
+        if (!match) throw new AppError('NOT_FOUND', 404, 'Match not found');
+        const id = String(match.id ?? match._id);
+        // Finished innings of the current cycle, so summaries lost on a restart are rebuilt.
+        const view = summary.list ? await snapshot(id) : null;
+        const ended = (view?.innings ?? []).filter((i) => i.status === 'ended').map((i) => i.innings);
+        const summaries = summary.list ? await summary.list(id, { cycle: view?.cycle ?? null, ended }) : [];
+        const latest = summaries[0] ?? summary.latest(id);
         if (!latest) throw new AppError('NOT_FOUND', 404, 'No innings summary yet');
-        res.status(200).json({ summary: latest });
+        res.status(200).json({ summary: latest, summaries: summaries.length ? summaries : [latest] });
       }),
     );
   }

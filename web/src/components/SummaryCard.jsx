@@ -11,14 +11,16 @@ export default function SummaryCard({ summary }) {
           <span className="ml-2 rounded border border-accent px-1 text-xs font-bold text-accent">AI</span>
         ) : null}
       </h2>
-      <p>{summary.text}</p>
+      {/* The text is the three highlights joined, so show the highlights alone when present. */}
       {summary.highlights.length > 0 ? (
         <ul className="mt-1 list-disc pl-5">
           {summary.highlights.map((h, i) => (
             <li key={i}>{String(h)}</li>
           ))}
         </ul>
-      ) : null}
+      ) : (
+        <p>{summary.text}</p>
+      )}
     </section>
   );
 }

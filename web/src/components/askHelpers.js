@@ -53,3 +53,11 @@ export function mergeSummary(cur, next) {
   if ((next.cycle ?? 0) !== (cur.cycle ?? 0)) return (next.cycle ?? 0) > (cur.cycle ?? 0) ? next : cur;
   return (next.innings ?? 0) >= (cur.innings ?? 0) ? next : cur;
 }
+
+/** Add summaries (one or a list) to a list kept newest first, one per cycle and innings, at most 6. */
+export function mergeSummaries(cur, incoming) {
+  const all = [...(cur ?? []), ...[].concat(incoming ?? []).map(normaliseSummary).filter(Boolean)];
+  const byKey = new Map();
+  for (const s of all) byKey.set(`${s.cycle ?? 0}:${s.innings ?? 0}`, s); // later wins (a fresh AI version replaces a template)
+  return [...byKey.values()].sort((a, b) => (b.cycle ?? 0) - (a.cycle ?? 0) || (b.innings ?? 0) - (a.innings ?? 0)).slice(0, 6);
+}

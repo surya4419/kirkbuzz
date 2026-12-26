@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 
-export const TAB_IDS = ['live', 'scorecard', 'predict', 'chat', 'ask'];
+export const TAB_IDS = ['live', 'scorecard', 'predict', 'chat', 'ask', 'summary'];
 export const TAB_LABELS = {
   live: 'Live',
   scorecard: 'Scorecard',
   predict: 'Predict',
   chat: 'Chat',
   ask: 'Ask',
+  summary: 'Summary',
 };
 
 /** Pure keyboard navigation: returns the new index (or current for other keys). */

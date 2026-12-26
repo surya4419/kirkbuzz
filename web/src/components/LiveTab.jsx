@@ -1,7 +1,6 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { chipAriaLabel, chipKind, chipLabel, chipPosition } from './ballChip.js';
 import StateView from './StateView.jsx';
-import SummaryCard from './SummaryCard.jsx';
 import { catchUpInfo, catchUpText, newBallsCount, newBallsLabel, shouldAutoScroll } from '../screens/matchCentreHelpers.js';
 
 /** Most recent balls rendered in the Live tab. The store keeps every ball. */
@@ -50,11 +49,16 @@ const BallRow = memo(function BallRow({ ball: b, detail }) {
   );
 });
 
-/** Live tab: ball list, "N new balls" control and "Catch me up" banner. */
+/**
+ * Live tab: ball list (newest ball first), "N new balls" control and "Catch me up" banner.
+ * While the fan is at the top, new balls appear in view; once they scroll down to read older
+ * balls, the list keeps their place (a new ball does not push the text they are reading).
+ */
 /** `details`: seq -> detailed AI line that arrived after the ball (commentary messages). */
-export default function LiveTab({ balls, summary = null, details = NO_DETAILS }) {
+export default function LiveTab({ balls, details = NO_DETAILS }) {
   const listRef = useRef(null);
   const following = useRef(true);
+  const anchor = useRef(null); // { seq, top } of the newest row after the last render
   const [seenSeq, setSeenSeq] = useState(0);
   const [catchUp, setCatchUp] = useState(null);
   const ballsRef = useRef(balls);
@@ -62,14 +66,20 @@ export default function LiveTab({ balls, summary = null, details = NO_DETAILS })
   const last = balls[balls.length - 1];
   const lastSeq = last?.seq ?? 0;
 
-  // Keep following the newest ball unless the user scrolled up.
+  // Newest ball is at the top. Follow it while the fan is at the top; otherwise keep the rows
+  // they are reading where they are by shifting the scroll by the height added above them.
   useLayoutEffect(() => {
     const el = listRef.current;
     if (!el) return;
     if (following.current) {
-      el.scrollTop = el.scrollHeight;
+      el.scrollTop = 0;
       setSeenSeq(lastSeq);
+    } else if (anchor.current) {
+      const row = el.querySelector(`[data-seq="${anchor.current.seq}"]`);
+      if (row) el.scrollTop += row.offsetTop - anchor.current.top;
     }
+    const newest = el.querySelector('li[data-seq]');
+    anchor.current = newest ? { seq: Number(newest.dataset.seq), top: newest.offsetTop } : null;
   }, [lastSeq]);
 
   const onScroll = () => {
@@ -83,7 +93,7 @@ export default function LiveTab({ balls, summary = null, details = NO_DETAILS })
     const el = listRef.current;
     if (!el) return;
     following.current = true;
-    el.scrollTo ? el.scrollTo({ top: el.scrollHeight, behavior: 'auto' }) : (el.scrollTop = el.scrollHeight);
+    el.scrollTo ? el.scrollTo({ top: 0, behavior: 'auto' }) : (el.scrollTop = 0);
     setSeenSeq(ballsRef.current[ballsRef.current.length - 1]?.seq ?? 0);
   }, []);
 
@@ -111,7 +121,8 @@ export default function LiveTab({ balls, summary = null, details = NO_DETAILS })
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
-  const visible = useMemo(() => (balls.length > MAX_RENDERED_BALLS ? balls.slice(-MAX_RENDERED_BALLS) : balls), [balls]);
+  // Newest first: the latest ball is the first row.
+  const visible = useMemo(() => (balls.length > MAX_RENDERED_BALLS ? balls.slice(-MAX_RENDERED_BALLS) : balls).slice().reverse(), [balls]);
   const totals = useMemo(() => overTotals(balls), [balls]);
 
   const unseen = newBallsCount(lastSeq, seenSeq);
@@ -119,7 +130,6 @@ export default function LiveTab({ balls, summary = null, details = NO_DETAILS })
   if (balls.length === 0) {
     return (
       <div>
-        <SummaryCard summary={summary} />
         <StateView kind="empty" heading="No balls yet">
           The next ball will appear here.
         </StateView>
@@ -129,7 +139,6 @@ export default function LiveTab({ balls, summary = null, details = NO_DETAILS })
 
   return (
     <div className="relative">
-      <SummaryCard summary={summary} />
       {catchUp ? (
         <div role="status" data-testid="catch-up" className="mb-2 flex items-start justify-between gap-2 rounded border-2 border-accent bg-surface p-3">
           <div>
@@ -147,16 +156,17 @@ export default function LiveTab({ balls, summary = null, details = NO_DETAILS })
         aria-label="Ball by ball"
         tabIndex={0}
         data-testid="ball-list"
-        className="max-h-[60vh] space-y-2 overflow-y-auto"
+        className="max-h-[60vh] space-y-2 overflow-y-auto [overflow-anchor:none]"
       >
         {visible.map((b) => (
           <Fragment key={b.seq}>
-            <BallRow ball={b} detail={details.get(b.seq) ?? b.aiCommentary ?? null} />
+            {/* Newest first, so an over's summary sits above its last ball, below the next over. */}
             {b.legal && b.ball === 6 ? (
               <li data-testid="over-end" className="py-1 text-center text-sm font-bold text-ink-muted">
                 End of over {b.over}: {totals.get(`${b.innings}:${b.over}`) ?? 0} runs, {b.score?.runs}/{b.score?.wickets}
               </li>
             ) : null}
+            <BallRow ball={b} detail={details.get(b.seq) ?? b.aiCommentary ?? null} />
           </Fragment>
         ))}
       </ol>
@@ -165,7 +175,7 @@ export default function LiveTab({ balls, summary = null, details = NO_DETAILS })
           type="button"
           data-testid="new-balls"
           onClick={jumpToNewest}
-          className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border-2 border-accent bg-surface px-4 font-bold text-accent"
+          className="absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-full border-2 border-accent bg-surface px-4 font-bold text-accent shadow"
         >
           {newBallsLabel(unseen)}
         </button>
